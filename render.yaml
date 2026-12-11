@@ -1,0 +1,107 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+# Creates the web service, Postgres and Key Value (Redis) together and wires
+# DATABASE_URL / REDIS_URL automatically, so no connection URL has to be typed.
+#
+# Deploy: Render dashboard -> New -> Blueprint -> pick this repo.
+# Secrets below are marked "sync: false": Render prompts you for them during
+# setup instead of storing them in the repo.
+
+databases:
+  - name: abaybet-db
+    databaseName: abaybet
+    user: abaybet
+    plan: free
+
+services:
+  # --- Key Value (Redis): rate limiting + aiogram FSM storage ---
+  - type: redis
+    name: abaybet-redis
+    plan: free
+    ipAllowList: []
+
+  # --- Web service (Telegram webhook + Mini App API + static front-end) ---
+  - type: web
+    name: abaybet-bot
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      # Auto-wired from the resources above — no URL copying needed.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: abaybet-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: abaybet-redis
+          property: connectionString
+
+      # --- Telegram (you enter these in the Render prompt) ---
+      - key: BOT_TOKEN
+        sync: false
+      - key: ADMIN_IDS
+        sync: false
+      - key: WEBHOOK_BASE_URL
+        sync: false
+      - key: WEBHOOK_PATH
+        value: /telegram/webhook
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: MINIAPP_URL
+        sync: false
+
+      # --- Money / risk ---
+      - key: CURRENCY_NAME
+        value: Birr
+      - key: CURRENCY_SYMBOL
+        value: ETB
+      - key: MIN_STAKE
+        value: "10"
+      - key: MAX_STAKE
+        value: "5000"
+      - key: MAX_PAYOUT_PER_BET
+        value: "50000"
+      - key: MAX_DEPOSIT_REQUEST
+        value: "50000"
+      - key: MIN_DEPOSIT
+        value: "10"
+      - key: MIN_WITHDRAWAL
+        value: "50"
+      - key: STARTING_BALANCE
+        value: "1000"
+      - key: AUTO_VERIFY_DEPOSITS
+        value: "true"
+
+      # --- Deposit verification (links.et) ---
+      - key: LINKS_ET_API_KEY
+        sync: false
+      - key: LINKS_ET_BASE_URL
+        value: https://links.et
+      - key: LINKS_ET_RECEIVER_TELEBIRR_ACCOUNT
+        value: "629662"
+      - key: LINKS_ET_RECEIVER_TELEBIRR_NAME
+        value: Desalegn Yimam
+      - key: LINKS_ET_RECEIVER_CBE_ACCOUNT
+        value: "0972787857"
+      - key: LINKS_ET_RECEIVER_CBE_NAME
+        value: Dawit Bekele Ali
+
+      # --- Sports data feed ---
+      - key: SPORTS_PROVIDER
+        value: api_football
+      - key: API_FOOTBALL_KEY
+        sync: false
+      - key: API_FOOTBALL_BASE_URL
+        value: https://v3.football.api-sports.io
+      - key: ODDS_API_KEY
+        sync: false
+      - key: ODDS_API_BASE_URL
+        value: https://api.sportsgameodds.com/v2
+
+      # --- Misc ---
+      - key: ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
