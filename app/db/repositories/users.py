@@ -5,6 +5,8 @@ from decimal import Decimal
 
 import asyncpg
 
+from app.db.repositories import ledger as ledger_repo
+
 
 async def get_by_telegram_id(
     conn: asyncpg.Connection, telegram_id: int
@@ -24,6 +26,8 @@ async def get_or_create(
     """Fetch the user or create it, granting the beta starting balance.
 
     ``ON CONFLICT`` keeps identity details current across /start and Mini App visits.
+    The grant is mirrored into ``ledger_entries`` so the stored balance and the
+    ledger always agree; the idempotency key credits a revisiting user only once.
     """
     await conn.execute(
         """
@@ -40,6 +44,15 @@ async def get_or_create(
     )
     row = await get_by_telegram_id(conn, telegram_id)
     assert row is not None
+    await ledger_repo.add_entry(
+        conn,
+        user_id=row["id"],
+        entry_type="ADMIN_ADJUST",
+        amount=starting_balance,
+        balance_after=starting_balance,
+        idempotency_key=f"signup:{row['id']}",
+        meta={"reason": "starting balance"},
+    )
     return row
 
 
