@@ -21,7 +21,7 @@ services:
 
   # --- Web service (Telegram webhook + Mini App API + static front-end) ---
   - type: web
-    name: abaybet-bot
+    name: abaybet-football
     runtime: docker
     dockerfilePath: ./Dockerfile
     plan: free
@@ -44,13 +44,13 @@ services:
       - key: ADMIN_IDS
         sync: false
       - key: WEBHOOK_BASE_URL
-        sync: false
+        value: https://abaybet-football.onrender.com
       - key: WEBHOOK_PATH
         value: /telegram/webhook
       - key: WEBHOOK_SECRET
         sync: false
       - key: MINIAPP_URL
-        sync: false
+        value: https://abaybet-football.onrender.com/app/
 
       # --- Money / risk ---
       - key: CURRENCY_NAME
