@@ -1,0 +1,126 @@
+"""On-demand fixture and odds feed check for administrators."""
+from __future__ import annotations
+
+import httpx
+
+from app.config import settings
+from app.sports import get_odds_provider, get_provider
+from app.sports.api_football import ApiFootballResponseError
+from app.sports.sportsgameodds import SportsGameOddsResponseError
+
+# Providers that call a real, keyed API (as opposed to the offline mock feed).
+_KEYED_PROVIDERS = {"api_football": "api_football_key", "sportsgameodds": "odds_api_key"}
+
+
+async def provider_health() -> dict[str, str | int | None]:
+    """Check the configured provider without exposing credentials.
+
+    For a keyed provider, probe a few upcoming fixtures because prices may not
+    yet be published for the next single event. Mock mode is reported
+    distinctly.
+    """
+    provider_name = settings.sports_provider
+    is_live = provider_name in _KEYED_PROVIDERS
+    if is_live and not getattr(settings, _KEYED_PROVIDERS[provider_name]):
+        return {
+            "provider": provider_name,
+            "status": "missing_key",
+            "fixtures": 0,
+            "odds_quotes": 0,
+            "message": f"{_KEYED_PROVIDERS[provider_name].upper()} is not configured.",
+        }
+
+    provider = get_provider()
+    odds_provider = get_odds_provider()
+    try:
+        fixtures = await provider.upcoming_fixtures(within_hours=168)
+        if not fixtures:
+            return {
+                "provider": provider_name,
+                "status": "no_fixtures",
+                "fixtures": 0,
+                "odds_quotes": 0,
+                "message": (
+                    "Provider request succeeded, but no fixtures were returned; "
+                    "odds could not be checked."
+                ),
+            }
+
+        checked_quotes = 0
+        checked_fixtures = 0
+        for fixture in fixtures[:3]:
+            checked_fixtures += 1
+            quotes = await odds_provider.odds_for(fixture)
+            checked_quotes += len(quotes)
+            if quotes:
+                return {
+                    "provider": provider_name,
+                    "status": "ok" if is_live else "mock",
+                    "fixtures": len(fixtures),
+                    "odds_quotes": checked_quotes,
+                    "fixtures_checked_for_odds": checked_fixtures,
+                    "message": (
+                        "Live fixture and odds requests succeeded."
+                        if is_live
+                        else "Mock fixtures and odds are active; live API is not being used."
+                    ),
+                }
+
+        return {
+            "provider": provider_name,
+            "status": "no_odds" if is_live else "mock_no_odds",
+            "fixtures": len(fixtures),
+            "odds_quotes": checked_quotes,
+            "fixtures_checked_for_odds": checked_fixtures,
+            "message": (
+                "Fixture request succeeded, but no odds were published for the "
+                "first three fixtures checked."
+                if is_live
+                else "Mock provider returned no odds for the fixtures checked."
+            ),
+        }
+    except (ApiFootballResponseError, SportsGameOddsResponseError) as exc:
+        return {
+            "provider": provider_name,
+            "status": "error",
+            "fixtures": 0,
+            "odds_quotes": 0,
+            "message": f"Provider rejected the request: {exc}.",
+        }
+    except httpx.HTTPStatusError as exc:
+        code = exc.response.status_code
+        if code in {401, 403}:
+            detail = f"Provider rejected the API key or plan (HTTP {code})."
+        elif code == 429:
+            detail = "Provider request limit reached (HTTP 429)."
+        else:
+            detail = f"Provider returned HTTP {code}."
+        return {
+            "provider": provider_name,
+            "status": "error",
+            "fixtures": 0,
+            "odds_quotes": 0,
+            "message": detail,
+        }
+    except httpx.RequestError as exc:
+        message = str(exc).lower()
+        detail = (
+            "Secure TLS certificate verification failed on this computer."
+            if "certificate verify failed" in message
+            else "Could not connect to the configured provider."
+        )
+        return {
+            "provider": provider_name,
+            "status": "connection_error",
+            "fixtures": 0,
+            "odds_quotes": 0,
+            "message": detail,
+        }
+    except Exception as exc:  # noqa: BLE001 - report a safe diagnostic to admins
+        return {
+            "provider": provider_name,
+            "status": "error",
+            "fixtures": 0,
+            "odds_quotes": 0,
+            "message": f"Provider check failed ({type(exc).__name__}).",
+        }

@@ -1,0 +1,2531 @@
+:root {
+  --teal: #1677FF;       /* Abay Blue Nile */
+  --teal-dark: #F2B84B;  /* Championship Gold */
+  --gold: #F2B84B;
+  --nile: #1677FF;
+  --navy: #101B2D;
+}
+
+/* ---------------- Light theme (default) ---------------- */
+:root,
+[data-theme="light"] {
+  --bg: #F4F7FB;
+  --card: #ffffff;
+  --text: #101B2D;
+  --muted: #6b7280;
+  --border: rgba(17, 24, 39, 0.08);
+  --overlay: rgba(0, 0, 0, 0.45);
+}
+
+/* ---------------- Dark theme (AbayBet Stadium Navy + Gold + Nile Blue) ---------------- */
+[data-theme="dark"] {
+  --bg: #101B2D;
+  --card: #18263B;
+  --text: #F4F7FB;
+  --muted: #94a3b8;
+  --border: rgba(22, 119, 255, 0.14);
+  --overlay: rgba(4, 10, 22, 0.78);
+  --teal: #1677FF;
+  --teal-dark: #F2B84B;
+}
+
+/* ---------------- Classic HuluSport theme ---------------- */
+[data-theme="classic"] {
+  --teal: #1677FF;
+  --teal-dark: #101B2D;
+  --bg: #F4F7FB;
+  --card: #ffffff;
+  --text: #101B2D;
+  --muted: #6b7280;
+  --border: rgba(27, 94, 32, 0.16);
+  --overlay: rgba(10, 25, 12, 0.52);
+}
+[data-theme="classic"] .promo {
+  background: linear-gradient(135deg, #1677FF, #1677FF);
+}
+[data-theme="classic"] .deposit-button {
+  background: #F2B84B;
+  color: #101B2D;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  background: var(--bg);
+  color: var(--text);
+  padding-bottom: 24px;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: var(--teal);
+  color: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.brand { font-weight: 600; }
+
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+
+.wallet { font-variant-numeric: tabular-nums; font-weight: 600; }
+.wallet .cur { opacity: 0.8; font-size: 11px; margin-left: 4px; }
+
+.theme-toggle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.theme-toggle:active { background: rgba(255, 255, 255, 0.32); }
+
+.tabs { display: flex; gap: 6px; padding: 10px 12px; }
+
+.tab {
+  flex: 1;
+  padding: 9px 0;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.tab.active { background: var(--teal); color: #fff; border-color: var(--teal); }
+
+.view { padding: 4px 12px; display: flex; flex-direction: column; gap: 10px; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.card .row { display: flex; justify-content: space-between; align-items: baseline; }
+.card h4 { margin: 0 0 4px; font-size: 14px; }
+.meta { color: var(--muted); font-size: 11px; }
+
+.odds-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+
+.odds {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 6px;
+  background: transparent;
+  color: var(--text);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.odds .sel { display: block; font-size: 10px; color: var(--muted); }
+.odds .price { font-weight: 700; color: var(--teal-dark); }
+.odds:active { background: rgba(22, 119, 255, 0.12); }
+
+.section-title { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 12px 4px 2px; }
+
+.badge { font-size: 10px; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+.badge.PENDING { background: #fef3c7; color: #92400e; }
+.badge.WON { background: #d1fae5; color: #065f46; }
+.badge.LOST { background: #fee2e2; color: #991b1b; }
+.badge.VOID { background: #e5e7eb; color: #374151; }
+
+[data-theme="dark"] .badge.PENDING { background: rgba(242, 184, 75, 0.18); color: #fcd34d; }
+[data-theme="dark"] .badge.WON { background: rgba(22, 185, 120, 0.18); color: #6ee7b7; }
+[data-theme="dark"] .badge.LOST { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+[data-theme="dark"] .badge.VOID { background: rgba(148, 163, 184, 0.20); color: #cbd5e1; }
+
+.expandable { cursor: pointer; }
+.hidden { display: none !important; }
+.error { color: #b91c1c; font-size: 12px; margin: 8px 0 0; }
+[data-theme="dark"] .error { color: #fca5a5; }
+.loading { color: var(--muted); text-align: center; padding: 24px; }
+
+/* Non-blocking toast confirmation */
+.app-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 104px;
+  z-index: 60;
+  max-width: 86vw;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--teal);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .28);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 12px);
+  transition: opacity .2s ease, transform .2s ease;
+}
+.app-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Modal */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay);
+  display: flex;
+  align-items: flex-end;
+  z-index: 20;
+}
+
+.modal-card {
+  width: 100%;
+  background: var(--card);
+  border-radius: 18px 18px 0 0;
+  padding: 18px 16px 22px;
+}
+
+.modal-card h3 { margin: 0 0 12px; }
+
+.modal-card dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0 0 14px; }
+.modal-card dt { color: var(--muted); font-size: 12px; }
+.modal-card dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.stake-label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
+.stake-label input {
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 15px;
+  background: transparent;
+  color: var(--text);
+}
+
+.modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+
+.btn { flex: 1; padding: 12px; border-radius: 10px; border: none; font-size: 14px; font-weight: 600; }
+.btn.primary { background: var(--teal); color: #fff; }
+.btn.ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+.btn:disabled { opacity: 0.6; }
+
+/* ---------------- Sportsbook lobby layout ---------------- */
+[data-theme="dark"] {
+  --teal: #1677FF;
+  --teal-dark: #F2B84B;
+  --bg: #101B2D;
+  --card: #18263B;
+  --text: #F4F7FB;
+  --muted: #94a3b8;
+  --border: rgba(255, 255, 255, 0.10);
+  --overlay: rgba(0, 0, 0, 0.68);
+}
+
+[data-theme="light"] {
+  --teal: #1677FF;
+  --teal-dark: #F2B84B;
+  --bg: #F4F7FB;
+  --card: #ffffff;
+  --text: #101B2D;
+  --muted: #6b777d;
+  --border: rgba(29, 45, 52, 0.12);
+  --overlay: rgba(14, 25, 29, 0.45);
+}
+
+body { padding-bottom: 148px; }
+
+.topbar {
+  min-height: 58px;
+  padding: 9px 12px;
+  background: #1677FF;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.back-button {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.35);
+  border-radius: 50%;
+  background: rgba(16, 27, 45, .2);
+  color: #fff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.back-button.hidden { display: none; }
+.topbar.has-back .brand-text small { display: none; }
+.brand-light { font-weight: 400; opacity: .88; }
+.topbar-right { gap: 6px; }
+.balance-pill, .deposit-button, .language-button {
+  min-height: 34px;
+  border: 0;
+  color: #fff;
+  cursor: pointer;
+}
+.balance-pill {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border-radius: 18px;
+  background: rgba(16, 27, 45, .48);
+  font-size: 11px;
+  font-weight: 700;
+}
+.balance-pill .cur { font-size: 9px; }
+.deposit-button {
+  padding: 0 13px;
+  border-radius: 18px;
+  background: #1677FF;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.28);
+  font-weight: 800;
+}
+.language-button, .theme-toggle { background: transparent; padding: 0 3px; }
+.theme-toggle { width: 30px; height: 30px; font-size: 13px; }
+
+.sport-rail {
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: #101B2D;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+.sport-rail::-webkit-scrollbar { display: none; }
+.sport-link {
+  flex: 1 0 76px;
+  min-height: 50px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 10px;
+  cursor: pointer;
+}
+.sport-link span { font-size: 15px; }
+.sport-link.active { color: #1677FF; border-bottom-color: #1677FF; }
+
+.promo {
+  min-height: 176px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  position: relative;
+  padding: 22px 20px;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 90% 20%, rgba(22, 119, 255, .56), transparent 32%),
+    radial-gradient(ellipse at 5% 100%, rgba(22, 119, 255, .85), transparent 48%),
+    linear-gradient(120deg, #101B2D, #1677FF 52%, #101B2D);
+}
+.promo::after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border: 1px solid rgba(244, 247, 251, .26);
+  border-radius: 10px;
+  pointer-events: none;
+}
+.promo-copy { position: relative; z-index: 1; max-width: 75%; }
+.promo-kicker {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #F2B84B;
+  color: #101B2D;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .12em;
+}
+.promo h1 { margin: 10px 0 5px; font-size: clamp(20px, 5.52vw, 28px); line-height: 1.04; }
+.promo p { margin: 0; color: #F4F7FB; font-size: 11px; }
+.promo-ball {
+  position: absolute;
+  right: 16px;
+  bottom: 8px;
+  transform: rotate(-15deg);
+  font-size: clamp(72px, 21.16vw, 116px);
+  filter: drop-shadow(0 7px 5px rgba(0,0,0,.25));
+  opacity: .95;
+}
+
+.filters {
+  position: sticky;
+  top: 58px;
+  z-index: 4;
+  padding: 10px;
+  background: var(--bg);
+  box-shadow: 0 5px 12px rgba(0,0,0,.10);
+}
+.select-row, .filter-row { display: flex; gap: 8px; }
+.select-row { margin-bottom: 9px; }
+.select-wrap {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+}
+.select-wrap select {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  appearance: none;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.select-wrap option { background: var(--card); color: var(--text); }
+.select-chevron { pointer-events: none; color: var(--muted); }
+.filter-row { align-items: center; justify-content: space-between; }
+.date-filters, .market-toggle { display: flex; align-items: center; gap: 3px; }
+.filter-chip, .market-mode {
+  min-height: 30px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 17px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.filter-chip.active, .market-mode.active { background: #1677FF; color: #fff; }
+.calendar-button { min-width: 31px; padding: 0; font-size: 16px; }
+.market-toggle { padding: 2px; border-radius: 18px; background: rgba(148, 163, 184, .15); }
+.market-mode { padding: 0 9px; font-size: 9px; }
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--muted);
+}
+.search-box input { width: 100%; height: 38px; border: 0; outline: 0; background: transparent; color: var(--text); }
+.search-box button { border: 0; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; }
+.filter-notice { padding: 7px 2px 0; color: var(--muted); font-size: 10px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+.view { padding: 0 0 12px; gap: 0; }
+.league-section { margin-bottom: 7px; background: var(--card); }
+.league-heading {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 11px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  width: 100%;
+  cursor: pointer;
+}
+.league-icon { font-size: 16px; }
+.league-country { font-size: 16px; }
+.league-name { flex: 1; font-size: 12px; font-weight: 800; }
+.league-count { min-width: 24px; padding: 4px 7px; border-radius: 15px; background: rgba(0,0,0,.16); text-align: center; font-size: 9px; }
+.league-star, .league-chevron { color: var(--muted); font-size: 15px; }
+.league-star { padding: 4px; }
+.league-star.favorite { color: #F2B84B; }
+.league-matches { border-top: 1px solid var(--border); }
+.market-head, .match-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, minmax(42px, .55fr)) minmax(44px, .48fr);
+  gap: 5px;
+  align-items: center;
+  padding: 7px 9px;
+}
+.market-head { color: var(--muted); font-size: 9px; text-align: center; }
+.market-head span:first-child { text-align: left; }
+.match-row { padding-top: 2px; padding-bottom: 10px; }
+.match-info { min-width: 0; }
+.match-time { margin-bottom: 4px; color: var(--muted); font-size: 9px; }
+.match-teams { overflow: hidden; font-size: 11px; font-weight: 700; line-height: 1.35; text-overflow: ellipsis; }
+.odds-button, .more-odds {
+  min-height: 37px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 7px;
+  background: #101B2D;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.odds-button.selected { background: #1677FF; }
+.more-odds { background: #1677FF; color: #fff; font-size: 10px; font-weight: 800; }
+.odds-button:disabled, .more-odds:disabled { opacity: .45; cursor: not-allowed; }
+.double-chance-note { padding: 10px; color: var(--muted); font-size: 11px; }
+.empty-state { padding: 30px 18px; color: var(--muted); text-align: center; font-size: 12px; }
+
+.slip-bar {
+  position: fixed;
+  z-index: 8;
+  left: 0;
+  right: 0;
+  bottom: 58px;
+  min-height: 45px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 12px;
+  background: rgba(22, 119, 255, .96);
+  color: #fff;
+}
+.slip-summary { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.slip-summary span:last-child { display: flex; align-items: center; gap: 7px; }
+.slip-summary strong { font-size: 11px; }
+.slip-summary small { font-size: 9px; opacity: .9; }
+.slip-count { padding: 3px 6px; border-radius: 5px; background: rgba(255,255,255,.24); font-size: 10px; font-weight: 800; }
+.slip-open-button { padding: 7px 11px; border: 0; border-radius: 6px; background: rgba(0,0,0,.12); color: #fff; font-size: 9px; font-weight: 900; cursor: pointer; }
+.bottom-nav {
+  position: fixed;
+  z-index: 9;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  min-height: 58px;
+  display: flex;
+  justify-content: space-around;
+  background: #101B2D;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.bottom-link {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 9px;
+  cursor: pointer;
+}
+.bottom-link > span { position: relative; font-size: 16px; line-height: 20px; }
+.bottom-link.active { color: #1677FF; }
+.nav-badge { position: absolute; top: -5px; right: -9px; min-width: 15px; padding: 2px 4px; border-radius: 9px; background: #F2B84B; color: #fff; font-size: 9px; font-style: normal; line-height: 1; }
+.help-button {
+  position: fixed;
+  right: 16px;
+  bottom: 124px;
+  z-index: 7;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: #1677FF;
+  color: #fff;
+  font-size: 21px;
+  font-weight: 800;
+  box-shadow: 0 3px 12px rgba(0,0,0,.28);
+  cursor: pointer;
+}
+
+.modal { align-items: flex-end; }
+.modal-card { max-height: 85vh; overflow-y: auto; border: 1px solid var(--border); }
+.modal-heading { display: flex; align-items: center; justify-content: space-between; }
+.modal-heading h3 { margin: 0 0 12px; }
+.icon-button { width: 32px; height: 32px; margin-top: -8px; border: 0; background: transparent; color: var(--muted); font-size: 23px; cursor: pointer; }
+.notice-card p { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.notice-card .btn { width: 100%; margin-top: 10px; }
+
+@media (min-width: 700px) {
+  body { max-width: 720px; margin: 0 auto; padding-bottom: 160px; }
+  .bottom-nav, .slip-bar { left: 50%; width: min(100%, 720px); transform: translateX(-50%); }
+  .filters { top: 58px; }
+  .promo { min-height: 200px; }
+}
+
+.extra-markets { padding: 3px 10px 12px; border-top: 1px dashed var(--border); }
+.extra-market-title { margin: 7px 0 5px; color: var(--muted); font-size: 9px; font-weight: 800; text-transform: uppercase; }
+.extra-market-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.extra-market-grid .odds-button { display: flex; flex-direction: column; justify-content: center; min-width: 64px; min-height: 42px; padding: 4px 8px; font-size: 9px; }
+.extra-market-grid .odds-button b { font-size: 11px; }
+.bet-card, .profile-card { margin: 8px 10px; padding: 14px; border: 1px solid var(--border); border-radius: 11px; background: var(--card); }
+.bet-card-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; font-size: 12px; font-weight: 800; }
+.profile-card { text-align: center; }
+.profile-overview-title { margin: 0 0 4px; font-size: 16px; }
+.profile-overview-copy { margin: 0 0 12px; color: var(--muted); font-size: 11px; }
+.profile-avatar { width: 56px; height: 56px; display: grid; place-items: center; margin: 4px auto 8px; border-radius: 50%; background: rgba(22, 119, 255, .18); color: var(--teal-dark); font-size: 26px; }
+.profile-card h2 { margin: 3px 0; font-size: 17px; }
+.profile-card h3 { margin: 20px 0 7px; text-align: left; font-size: 13px; }
+.profile-balance { margin: 14px 0; color: var(--teal-dark); font-size: 21px; font-weight: 900; }
+.profile-actions { display: flex; gap: 8px; margin-top: 12px; }
+.profile-actions .btn { font-size: 11px; }
+.ledger-line { display: flex; justify-content: space-between; padding: 9px 0; border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; text-align: left; }
+.ledger-line b { color: var(--text); }
+
+/* Side menus and wallet sheet from the supplied app reference. */
+.drawer-backdrop {
+  position: fixed;
+  z-index: 29;
+  inset: 0;
+  background: rgba(0, 0, 0, .66);
+}
+.side-drawer {
+  position: fixed;
+  z-index: 30;
+  inset: 0 auto 0 0;
+  width: min(86vw, 410px);
+  overflow-y: auto;
+  padding: 18px 16px 28px;
+  background: #101B2D;
+  color: #F4F7FB;
+  box-shadow: 12px 0 35px rgba(0,0,0,.35);
+  animation: drawer-in .18s ease-out;
+}
+@keyframes drawer-in { from { transform: translateX(-20px); opacity: .75; } to { transform: translateX(0); opacity: 1; } }
+.drawer-header { display: flex; align-items: center; justify-content: space-between; min-height: 42px; margin-bottom: 16px; }
+.drawer-brand { font-size: 16px; font-weight: 800; }
+.drawer-brand span { font-weight: 400; opacity: .78; }
+.drawer-back { width: 36px; height: 36px; border: 0; background: transparent; color: #fff; font-size: 27px; cursor: pointer; }
+.drawer-actions, .drawer-shortcuts { display: flex; gap: 10px; margin: 8px 0 17px; }
+.drawer-actions button, .drawer-shortcuts button {
+  flex: 1;
+  min-height: 48px;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 15px;
+  background: #18263B;
+  color: #F4F7FB;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.drawer-actions .drawer-deposit { background: #1677FF; border-color: #1677FF; }
+.drawer-account { width: 100%; display: flex; align-items: center; gap: 12px; padding: 13px; border: 0; border-radius: 12px; background: #18263B; color: #fff; text-align: left; cursor: pointer; }
+.drawer-account > span:nth-child(2) { display: flex; flex: 1; flex-direction: column; gap: 4px; }
+.drawer-account strong { font-size: 13px; }
+.drawer-account small { color: #94a3b8; font-size: 11px; }
+.drawer-account > b { color: #94a3b8; font-size: 21px; font-weight: 400; }
+.account-avatar { width: 50px; height: 50px; display: grid; place-items: center; border: 2px solid #1677FF; border-radius: 50%; color: #94a3b8; font-size: 21px; }
+.drawer-menu { margin-top: 18px; }
+.drawer-menu button { width: 100%; min-height: 59px; display: flex; align-items: center; gap: 15px; padding: 0 8px; border: 0; border-bottom: 1px solid rgba(255,255,255,.045); background: transparent; color: #F4F7FB; text-align: left; font-size: 13px; font-weight: 600; cursor: pointer; }
+.drawer-menu button > span { width: 22px; color: #94a3b8; font-size: 18px; text-align: center; }
+.drawer-menu button > b { margin-left: auto; color: #94a3b8; font-size: 21px; font-weight: 400; }
+.drawer-menu .drawer-logout { margin-top: 11px; color: #F2B84B; }
+.drawer-menu .drawer-logout > span { color: #F2B84B; }
+.sports-drawer { padding-left: 15px; padding-right: 15px; }
+.drawer-shortcuts button { min-height: 46px; background: #18263B; }
+.drawer-leagues { padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,.10); }
+.drawer-league-row { display: flex; align-items: center; }
+.drawer-league {
+  width: 100%; display: flex; align-items: center; gap: 12px; min-height: 35px;
+  padding: 3px 7px; border: 0; background: transparent; color: #F4F7FB;
+  text-align: left; font-size: 12px; cursor: pointer;
+}
+.drawer-league span:nth-child(2) { flex: 1; }
+.drawer-league small { color: #94a3b8; }
+.drawer-league-star { width: 34px; height: 34px; border: 0; background: transparent; color: #94a3b8; font-size: 16px; cursor: pointer; }
+.drawer-league-star.favorite { color: #F2B84B; }
+.drawer-loading { padding: 10px 7px; color: #94a3b8; font-size: 11px; }
+.drawer-sports-title { padding: 12px 5px 5px; color: #94a3b8; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+.drawer-sport {
+  width: 100%; min-height: 52px; display: flex; align-items: center; gap: 10px;
+  padding: 0 5px; border: 0; border-bottom: 1px solid rgba(255,255,255,.04);
+  background: transparent; color: #F4F7FB; text-align: left; cursor: pointer;
+}
+.drawer-sport > span:nth-child(2) { flex: 1; font-size: 13px; font-weight: 700; }
+.drawer-sport small { padding: 4px 7px; border-radius: 10px; background: #18263B; color: #94a3b8; font-size: 9px; }
+.drawer-sport[aria-disabled="true"] { opacity: .57; }
+.drawer-sport > span:last-child { color: #94a3b8; font-size: 12px; transition: transform .15s ease; }
+.drawer-sport.open > span:last-child { transform: rotate(180deg); }
+.drawer-countries { padding: 2px 0 8px 14px; border-bottom: 1px solid rgba(255,255,255,.04); }
+.drawer-country {
+  width: 100%; min-height: 40px; display: flex; align-items: center; gap: 10px;
+  padding: 0 5px; border: 0; background: transparent; color: #F4F7FB;
+  text-align: left; font-size: 12px; cursor: pointer;
+}
+.drawer-country > span:nth-child(2) { flex: 1; }
+.drawer-country small { padding: 3px 7px; border-radius: 10px; background: #18263B; color: #94a3b8; font-size: 9px; }
+.drawer-country:hover, .drawer-league:hover { background: rgba(255,255,255,.05); border-radius: 8px; }
+
+.wallet-modal { z-index: 40; align-items: flex-end; padding-top: 8vh; }
+#notice-modal { z-index: 50; }
+.wallet-sheet {
+  width: 100%;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 8px 14px calc(22px + env(safe-area-inset-bottom));
+  border-radius: 20px 20px 0 0;
+  background: #fff;
+  color: #18263B;
+  box-shadow: 0 -8px 40px rgba(0,0,0,.23);
+}
+.sheet-handle { width: 42px; height: 4px; margin: 2px auto 8px; border-radius: 4px; background: #18263B; }
+.wallet-sheet-header { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+.wallet-sheet-header h2 { margin: 0; font-size: 15px; }
+.round-button { width: 34px; height: 34px; border: 0; border-radius: 50%; background: #F4F7FB; color: #101B2D; font-size: 19px; cursor: pointer; }
+.wallet-overview { margin: 8px 0 12px; padding: 16px; border: 1px solid #F4F7FB; border-radius: 18px; background: #F4F7FB; }
+.wallet-balance-label { display: flex; align-items: center; gap: 8px; color: #6b7280; font-size: 9px; font-weight: 800; }
+.wallet-balance-label button { border: 0; background: transparent; color: #6b7280; cursor: pointer; }
+.wallet-total { display: flex; align-items: baseline; gap: 8px; margin: 6px 0 16px; }
+.wallet-total strong { font-size: 28px; letter-spacing: -.04em; }
+.wallet-total span { color: #6b7280; font-size: 12px; font-weight: 700; }
+.wallet-actions { display: flex; gap: 8px; margin-bottom: 24px; }
+.wallet-actions button { flex: 1; min-height: 57px; border: 0; border-radius: 13px; color: #101B2D; font-weight: 800; cursor: pointer; }
+.wallet-actions .wallet-deposit { background: #1677FF; color: #fff; }
+.wallet-actions .wallet-withdraw { background: #F4F7FB; }
+.wallet-section-heading { display: flex; align-items: center; justify-content: space-between; margin: 0 0 9px; color: #6b7280; font-size: 9px; }
+.wallet-section-heading button { border: 0; background: transparent; color: #6b7280; font-size: 10px; cursor: pointer; }
+.balance-list { overflow: hidden; border: 1px solid #F4F7FB; border-radius: 14px; background: #fff; }
+.balance-list > div { min-height: 63px; display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-bottom: 1px solid #F4F7FB; }
+.balance-list > div:last-child { border-bottom: 0; }
+.balance-icon { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 12px; background: #F4F7FB; color: #1677FF; font-size: 16px; }
+.balance-icon.winnings { background: #F4F7FB; color: #1677FF; }
+.balance-icon.bonus { background: #F2B84B; color: #F2B84B; }
+.balance-list > div > span:nth-child(2), .wallet-transaction-link > span:nth-child(2) { display: flex; flex: 1; flex-direction: column; gap: 4px; }
+.balance-list b, .wallet-transaction-link b { font-size: 12px; }
+.balance-list small, .wallet-transaction-link small { color: #94a3b8; font-size: 9px; }
+.balance-list > div > strong { font-size: 12px; white-space: nowrap; }
+.balance-list .balance-currency { margin-left: -5px; }
+.deposit-form { margin-top: 12px; padding: 12px; border: 1px solid #F4F7FB; border-radius: 12px; }
+.deposit-form label { display: block; margin-bottom: 7px; font-size: 11px; font-weight: 800; }
+.deposit-input-row { display: flex; gap: 7px; }
+.deposit-input-row input { min-width: 0; flex: 1; padding: 10px; border: 1px solid #F4F7FB; border-radius: 9px; background: #fff; color: #101B2D; }
+.deposit-input-row button { padding: 0 14px; border: 0; border-radius: 9px; background: #1677FF; color: #fff; font-weight: 800; cursor: pointer; }
+.deposit-form > small { display: block; margin-top: 7px; color: #6b7280; font-size: 9px; line-height: 1.4; }
+.wallet-requests { display: grid; gap: 5px; margin-top: 9px; }
+.wallet-request-row { display: flex; justify-content: space-between; gap: 8px; padding: 8px 2px; color: #6b7280; font-size: 10px; }
+.wallet-request-row b { color: #18263B; }
+.wallet-transaction-link { width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px; border: 1px solid #F4F7FB; border-radius: 15px; background: #fff; color: #101B2D; text-align: left; cursor: pointer; }
+.wallet-transaction-link > strong { color: #6b7280; font-size: 20px; font-weight: 400; }
+
+@media (min-width: 700px) {
+  .wallet-sheet { width: min(100%, 520px); margin: 0 auto; border-radius: 20px 20px 0 0; }
+  .wallet-modal { justify-content: center; }
+}
+
+/* Accumulator slip, live scores, profile stats and leaderboard. */
+.slip-body { display: grid; gap: 8px; margin: 4px 0 14px; }
+.slip-pick { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); }
+.slip-pick-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.slip-pick-info strong { font-size: 12px; }
+.slip-pick-info small { overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.slip-pick-odds { font-size: 13px; font-weight: 800; color: var(--teal-dark); }
+.slip-pick-remove { width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(242, 184, 75, .14); color: #F2B84B; font-size: 15px; line-height: 1; cursor: pointer; }
+.slip-combined { display: flex; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; }
+.slip-combined strong { color: var(--teal-dark); font-size: 14px; }
+
+.league-country-name { display: block; margin-top: 1px; color: var(--muted); font-size: 9px; font-weight: 500; }
+
+.live-card { margin: 8px 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 11px; background: var(--card); }
+.live-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+.live-badge { padding: 2px 8px; border-radius: 999px; background: #F2B84B; color: #fff; font-size: 9px; font-weight: 800; }
+.live-teams { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; text-align: center; }
+.live-teams span:first-child { text-align: right; }
+.live-teams span:last-child { text-align: left; }
+.live-teams strong { padding: 4px 10px; border-radius: 8px; background: rgba(22, 119, 255, .16); color: var(--teal-dark); font-size: 14px; }
+
+.leaderboard-row .rank { color: var(--teal-dark); font-size: 12px; }
+.leaderboard-row small { color: var(--muted); font-weight: 500; }
+
+.stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 14px 0; }
+.stat { display: flex; flex-direction: column; gap: 3px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); }
+.stat small { color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .04em; }
+.stat strong { font-size: 15px; }
+.pos { color: #16B978; }
+.neg { color: #F2B84B; }
+
+/* ---------------- HuluSport Ethiopia Extensions ---------------- */
+.booking-bar {
+  display: flex; gap: 6px; margin: 8px 10px 4px;
+}
+.booking-bar input {
+  flex: 1; min-width: 0; padding: 9px 12px;
+  border: 1px solid var(--border); border-radius: 10px;
+  background: var(--card); color: var(--text); font-size: 12px;
+}
+.booking-bar button {
+  padding: 0 16px; border: 0; border-radius: 10px;
+  background: var(--teal); color: #fff; font-weight: 800; cursor: pointer;
+}
+
+.quick-stakes {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0 0 10px;
+}
+.quick-stakes button {
+  padding: 7px 4px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--card); color: var(--text); font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.quick-stakes button:hover { border-color: var(--teal); color: var(--teal); }
+
+.slip-bonus-row {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 6px; padding: 6px 10px; border-radius: 8px;
+  background: rgba(22, 185, 120, .12); color: #16B978; font-size: 11px; font-weight: 700;
+}
+
+.method-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.method-pill {
+  padding: 7px 12px; border: 1px solid #F4F7FB; border-radius: 999px;
+  background: #fff; color: #101B2D; font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.method-pill.active { background: #1677FF; border-color: #1677FF; color: #fff; }
+.deposit-form input[type="tel"] {
+  width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 10px;
+  border: 1px solid #F4F7FB; border-radius: 9px; background: #fff; color: #101B2D;
+}
+
+.live-odds-row {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px;
+}
+.live-odds-row .odds-btn {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--bg); color: var(--text); font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.live-odds-row .odds-btn.selected { background: var(--teal); color: #fff; border-color: var(--teal); }
+
+.cashout-btn {
+  margin-top: 8px; width: 100%; padding: 9px 12px;
+  border: 0; border-radius: 9px;
+  background: linear-gradient(135deg, #16B978, #1677FF);
+  color: #fff; font-size: 11px; font-weight: 800; cursor: pointer;
+}
+.badge.CASHOUT { background: rgba(22, 185, 120, .16); color: #1677FF; }
+
+/* Jackpots */
+.jackpot-card {
+  margin: 10px; padding: 14px; border: 1px solid var(--border);
+  border-radius: 14px; background: var(--card);
+}
+.jackpot-hero {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 12px; border-radius: 12px;
+  background: linear-gradient(135deg, #065f46, #1677FF); color: #fff; margin-bottom: 12px;
+}
+.jackpot-hero strong { display: block; font-size: 18px; margin-top: 2px; }
+.jackpot-hero small { opacity: .88; font-size: 10px; }
+.jackpot-match-row {
+  display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center;
+  padding: 8px 0; border-bottom: 1px solid var(--border);
+}
+.jackpot-match-row:last-child { border-bottom: 0; }
+.jackpot-teams { font-size: 11px; font-weight: 700; }
+.jackpot-teams small { display: block; color: var(--muted); font-weight: 500; font-size: 9px; }
+.jackpot-picks { display: flex; gap: 4px; }
+.jackpot-pick-btn {
+  width: 34px; height: 32px; border: 1px solid var(--border); border-radius: 7px;
+  background: var(--bg); color: var(--text); font-weight: 800; cursor: pointer;
+}
+.jackpot-pick-btn.active { background: var(--teal); color: #fff; border-color: var(--teal); }
+.jackpot-actions { display: flex; gap: 8px; margin-top: 12px; }
+
+/* Instant Games Hub */
+.games-tabs { display: flex; gap: 6px; margin: 10px; }
+.games-tab {
+  flex: 1; padding: 10px 6px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--card); color: var(--text); font-size: 11px; font-weight: 800; cursor: pointer;
+}
+.games-tab.active { background: var(--teal); color: #fff; border-color: var(--teal); }
+.game-panel {
+  margin: 0 10px 14px; padding: 14px; border: 1px solid var(--border);
+  border-radius: 14px; background: var(--card);
+}
+.aviator-stage {
+  position: relative; height: 150px; border-radius: 12px; overflow: hidden;
+  background: radial-gradient(circle at bottom left, #101B2D, #101B2D);
+  display: grid; place-items: center; color: #fff; margin-bottom: 12px;
+}
+.aviator-mult { font-size: 36px; font-weight: 900; letter-spacing: -.03em; }
+.aviator-mult.crashed { color: #F2B84B; }
+.aviator-mult.won { color: #1677FF; }
+.aviator-plane { position: absolute; left: 16px; bottom: 16px; font-size: 26px; transition: transform .15s linear; }
+
+.game-soon {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  text-align: center; padding: 34px 16px;
+}
+.game-soon-icon { font-size: 34px; line-height: 1; }
+.game-soon strong { font-size: 15px; }
+.game-soon p { margin: 0; font-size: 12px; color: var(--muted); }
+
+.game-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.game-controls label { font-size: 10px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+.game-controls input {
+  padding: 9px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--bg); color: var(--text); font-weight: 700;
+}
+
+.promo-list { display: grid; gap: 10px; margin: 10px; }
+.promo-card {
+  padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--card);
+}
+.promo-badge {
+  display: inline-block; padding: 3px 8px; border-radius: 999px;
+  background: rgba(13, 148, 136, .15); color: var(--teal); font-size: 9px; font-weight: 800;
+}
+.promo-card h3 { margin: 6px 0 4px; font-size: 14px; }
+.promo-card p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+
+/* ---------------- HuluSport Exact Layout (Screenshots 1, 2, 3) ---------------- */
+.brand { display: flex; align-items: center; gap: 7px; border: 0; background: transparent; color: inherit; cursor: pointer; padding: 0; }
+.brand-badge {
+  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  border: 2px solid #fff; font-weight: 900; font-size: 14px; line-height: 1;
+}
+.brand-badge.sm { width: 22px; height: 22px; font-size: 11px; display: inline-grid; }
+.brand-text { font-size: 14px; font-weight: 800; line-height: 1; display: flex; flex-direction: column; align-items: flex-start; }
+.brand-text small { font-size: 9px; font-weight: 500; opacity: .78; margin-top: 1px; }
+
+[data-theme="dark"] .topbar { background: #101B2D; border-bottom: 1px solid rgba(255,255,255,.06); }
+[data-theme="dark"] .sport-rail { background: #101B2D; border-bottom: 1px solid rgba(255,255,255,.06); }
+[data-theme="dark"] .sport-link { color: #94a3b8; }
+[data-theme="dark"] .sport-link.active { color: #1677FF; background: rgba(46, 184, 74, .14); border-radius: 10px; }
+[data-theme="dark"] .bottom-nav { background: #101B2D; border-top: 1px solid rgba(255,255,255,.08); }
+[data-theme="dark"] .bottom-link.active { color: #F2B84B; }
+[data-theme="dark"] .side-drawer { background: #101B2D; }
+
+.winner-ticker {
+  display: flex; align-items: center; gap: 8px;
+  margin: 8px 10px 0; padding: 8px 12px; border-radius: 10px;
+  background: var(--card); border: 1px solid var(--border); font-size: 11px;
+}
+.winner-text { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.winner-text b { color: #1677FF; }
+.winner-page {
+  padding: 2px 8px; border-radius: 999px; font-size: 9px; font-weight: 700;
+  background: rgba(255,255,255,.08); color: var(--muted);
+}
+
+.promo-brand-mini { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; margin-bottom: 6px; }
+.promo-brand-mini small { font-weight: 500; opacity: .8; }
+.hero-cta {
+  margin-top: 10px; padding: 7px 14px; border: 0; border-radius: 999px;
+  background: #F2B84B; color: #101B2D; font-size: 10px; font-weight: 900; cursor: pointer;
+}
+
+.top-games-section { margin: 10px; }
+.top-games-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; }
+.see-all-btn {
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--card); color: #1677FF; font-size: 10px; font-weight: 800; cursor: pointer;
+}
+.quick-games-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 8px; }
+.quick-game-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--text); cursor: pointer;
+}
+.quick-game-tile span { font-size: 16px; }
+.quick-game-tile b { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.quick-game-tile small { font-size: 8px; color: var(--muted); font-weight: 700; }
+
+.games-filter-pills { display: flex; gap: 6px; margin-bottom: 8px; overflow-x: auto; }
+.gf-pill {
+  padding: 6px 12px; border: 0; border-radius: 999px;
+  background: var(--card); color: var(--muted); font-size: 10px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.gf-pill.active { background: #1677FF; color: #fff; }
+.gf-pill span { opacity: .8; margin-left: 3px; }
+
+.game-posters-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.game-poster {
+  padding: 14px 8px; border: 0; border-radius: 12px; color: #fff; text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; justify-content: flex-end; min-height: 74px;
+}
+.game-poster strong { font-size: 11px; font-weight: 900; }
+.game-poster small { font-size: 9px; opacity: .9; margin-top: 2px; }
+.gp-aviator { background: linear-gradient(135deg, #101B2D, #F2B84B); }
+.gp-virtual { background: linear-gradient(135deg, #101B2D, #16B978); }
+
+/* Green Slip Bar (Screenshot 1) */
+.slip-bar {
+  background: #1677FF !important; color: #fff !important;
+  border-radius: 12px 12px 0 0; padding: 8px 14px !important;
+}
+.slip-bar .slip-count { background: #101B2D; color: #fff; }
+.slip-bar .slip-open-button { background: rgba(16, 27, 45, .18); color: #fff; padding: 6px 10px; border-radius: 8px; font-size: 10px; }
+
+/* Sports Drawer (Screenshot 2) */
+.drawer-shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 12px; }
+.drawer-pill-btn {
+  padding: 10px; border: 1px solid rgba(255,255,255,.1); border-radius: 10px;
+  background: #18263B; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.drawer-section-hdr {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 14px; color: #F4F7FB; font-size: 12px; cursor: pointer;
+}
+.drawer-count-pill {
+  padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.1); font-size: 10px;
+}
+
+/* HuluSport Deposit / Withdraw Sheet (Screenshot 3) */
+.hulu-sheet { background: #101B2D !important; color: #F4F7FB !important; border: 1px solid rgba(255,255,255,.08); }
+.wallet-mode-tabs { display: flex; gap: 6px; }
+.wmode-tab {
+  padding: 7px 14px; border: 0; border-radius: 999px;
+  background: rgba(255,255,255,.06); color: #94a3b8; font-size: 11px; font-weight: 800; cursor: pointer;
+}
+.wmode-tab.active { background: #1677FF; color: #fff; }
+.hulu-balance-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  margin: 10px 0 14px; padding: 12px; border-radius: 12px; background: #18263B;
+}
+.hulu-bal-label { display: block; font-size: 9px; color: #94a3b8; font-weight: 700; letter-spacing: .04em; }
+.hulu-bal-val { font-size: 18px; font-weight: 900; color: #1677FF; margin-top: 2px; }
+.hulu-goto-wallet {
+  padding: 8px 12px; border: 1px solid rgba(255,255,255,.14); border-radius: 10px;
+  background: transparent; color: #1677FF; font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.hulu-pay-card {
+  padding: 14px; border-radius: 14px; background: #18263B; border: 1px solid rgba(255,255,255,.06);
+}
+.hulu-pay-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.hulu-green-cap { color: #1677FF; font-size: 10px; font-weight: 800; letter-spacing: .04em; }
+.hulu-wallet-tag { color: #94a3b8; font-size: 10px; }
+.hulu-bank-sub { font-size: 10px; color: #94a3b8; font-weight: 700; margin-bottom: 8px; }
+.hulu-provider-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.hulu-provider-grid.hulu-provider-two { grid-template-columns: repeat(2, 1fr); }
+.provider-card {
+  position: relative; padding: 12px 6px 8px; border: 1px solid rgba(255,255,255,.08);
+  border-radius: 12px; background: #101B2D; color: #F4F7FB; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.provider-card.active { border-color: #1677FF; background: rgba(71, 193, 82, .12); }
+.gw-badge {
+  position: absolute; top: 4px; right: 4px; padding: 1px 5px; border-radius: 4px;
+  font-size: 8px; font-weight: 900; color: #fff;
+}
+.gw-chapa { background: #16B978; }
+.gw-beqelal { background: #1677FF; }
+.prov-logo {
+  width: 42px; height: 32px; border-radius: 8px; display: grid; place-items: center;
+  font-size: 10px; font-weight: 900; background: #fff; color: #101B2D;
+}
+.prov-telebirr { color: #1677FF; font-size: 15px; }
+.prov-mpesa { background: #16B978; color: #fff; font-size: 9px; }
+.prov-cbe { color: #1677FF; font-size: 9px; }
+.prov-kacha { color: #F2B84B; font-size: 9px; }
+.prov-name { font-size: 10px; font-weight: 700; }
+
+.hulu-field-label { display: block; font-size: 9px; color: #94a3b8; font-weight: 800; margin: 10px 0 5px; }
+.hulu-input-box {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+  border-radius: 10px; background: #101B2D; border: 1px solid rgba(255,255,255,.1);
+}
+.hulu-input-box span { color: #94a3b8; font-size: 12px; font-weight: 700; }
+.hulu-input-box input {
+  flex: 1; min-width: 0; border: 0; background: transparent; color: #fff; font-size: 13px; font-weight: 700; outline: none;
+}
+.hulu-hint { display: block; margin: 5px 0 8px; color: #94a3b8; font-size: 9px; }
+/* Pay-to merchant ID shown on the deposit form */
+.hulu-payto {
+  margin-top: 10px; padding: 10px 12px; border-radius: 11px;
+  background: #101B2D; border: 1px solid rgba(22,119,255,.35);
+}
+.hulu-payto.unconfigured { border-color: rgba(255,255,255,.1); }
+.payto-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.payto-label { color: #F2B84B; font-size: 9px; font-weight: 800; letter-spacing: .04em; }
+.payto-copy {
+  padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(22,119,255,.5);
+  background: rgba(22,119,255,.14); color: #cfe2ff; font-size: 9px; font-weight: 800; cursor: pointer;
+}
+.payto-copy:disabled { opacity: .45; cursor: default; }
+.payto-account { display: flex; flex-direction: column; gap: 2px; margin: 6px 0 2px; }
+.payto-account strong { color: #fff; font-size: 16px; font-weight: 900; letter-spacing: .06em; word-break: break-all; }
+.payto-account small { color: #94a3b8; font-size: 10px; font-weight: 700; }
+.hulu-submit-btn {
+  width: 100%; margin-top: 14px; padding: 12px; border: 0; border-radius: 11px;
+  background: #1677FF; color: #fff; font-size: 13px; font-weight: 900; cursor: pointer;
+}
+
+/* League Page Header (Screenshot 2) */
+.league-page-header {
+  display: flex; align-items: center; gap: 10px;
+  margin: 6px 10px 8px; padding: 10px 12px;
+  border-radius: 12px; background: var(--card); border: 1px solid var(--border);
+}
+.league-back-btn {
+  width: 32px; height: 32px; border: 0; border-radius: 50%;
+  background: rgba(255,255,255,.08); color: var(--text); font-size: 15px; cursor: pointer;
+  display: grid; place-items: center;
+}
+.league-page-title { flex: 1; font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+.league-page-count { font-size: 11px; color: var(--muted); font-weight: 700; }
+
+/* ---------------- AbayBet Logo & Brand Color Palette ---------------- */
+.brand-logo-img {
+  width: 34px; height: 34px; border-radius: 9px; object-fit: cover;
+  border: 1.5px solid #F2B84B; box-shadow: 0 2px 8px rgba(242, 184, 75, .28);
+}
+.brand-logo-img.sm { width: 24px; height: 24px; border-radius: 6px; vertical-align: middle; }
+.brand-gold { color: #F2B84B; }
+.brand-text b { font-size: 14px; font-weight: 900; }
+
+[data-theme="dark"] .topbar { background: #101B2D; border-bottom: 1px solid rgba(242, 184, 75, .18); }
+[data-theme="dark"] .sport-rail { background: #101B2D; border-bottom: 1px solid rgba(22, 119, 255, .12); }
+[data-theme="dark"] .sport-link.active { color: #F2B84B; background: rgba(242, 184, 75, .14); border: 1px solid rgba(242, 184, 75, .3); border-radius: 10px; }
+[data-theme="dark"] .bottom-nav { background: #101B2D; border-top: 1px solid rgba(242, 184, 75, .18); }
+[data-theme="dark"] .bottom-link.active { color: #F2B84B; }
+[data-theme="dark"] .side-drawer { background: #101B2D; }
+[data-theme="dark"] .drawer-pill-btn { background: #101B2D; border-color: rgba(22, 119, 255, .2); }
+
+.deposit-button {
+  background: linear-gradient(135deg, #F2B84B, #F2B84B) !important;
+  color: #101B2D !important; font-weight: 900 !important;
+}
+.abay-hero {
+  background: linear-gradient(135deg, #101B2D 0%, #101B2D 55%, #101B2D 100%) !important;
+  border: 1px solid rgba(242, 184, 75, .28);
+}
+.hero-logo-card {
+  width: 118px; height: 84px; object-fit: cover; border-radius: 12px;
+  border: 2px solid #F2B84B; box-shadow: 0 6px 20px rgba(0, 0, 0, .45);
+}
+.hero-cta {
+  background: linear-gradient(135deg, #F2B84B, #F2B84B) !important;
+  color: #101B2D !important;
+}
+.winner-text b { color: #F2B84B !important; }
+.see-all-btn { color: #1677FF !important; }
+.gf-pill.active { background: linear-gradient(135deg, #1677FF, #1677FF) !important; color: #fff !important; }
+.filter-chip.active, .market-mode.active { background: #1677FF !important; color: #fff !important; border-color: #1677FF !important; }
+.slip-bar {
+  background: linear-gradient(135deg, #101B2D, #1677FF) !important;
+  border-top: 2px solid #F2B84B;
+}
+.slip-bar .slip-count { background: #F2B84B !important; color: #101B2D !important; }
+
+.hulu-sheet { background: #101B2D !important; border-color: rgba(242, 184, 75, .22) !important; }
+.hulu-balance-bar, .hulu-pay-card { background: #101B2D !important; border-color: rgba(22, 119, 255, .15) !important; }
+.hulu-bal-val, .hulu-green-cap, .hulu-goto-wallet { color: #F2B84B !important; }
+.wmode-tab.active, .hulu-submit-btn {
+  background: linear-gradient(135deg, #F2B84B, #F2B84B) !important;
+  color: #101B2D !important; font-weight: 900 !important;
+}
+.provider-card { background: #101B2D !important; }
+.provider-card.active { border-color: #F2B84B !important; background: rgba(242, 184, 75, .12) !important; }
+
+/* Fixture-first sports lobby and match market detail page. */
+body { padding-bottom: 122px; }
+main { max-width: 860px; margin: 0 auto; }
+.fixture-first .sport-rail { display: none; }
+.filters {
+  top: 58px;
+  padding: 10px 12px 8px;
+  background: #101B2D;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .22);
+}
+[data-theme="dark"] .filters { background: #101B2D; }
+.filters .select-row { gap: 8px; margin-bottom: 8px; }
+.filters .select-wrap {
+  min-height: 42px;
+  border-color: rgba(244, 247, 251, .12);
+  border-radius: 12px;
+  background: #18263B;
+  color: #F4F7FB;
+}
+.filters .select-wrap select { color: #F4F7FB; }
+.filters .select-wrap option { background: #18263B; color: #F4F7FB; }
+.filters .filter-row { gap: 8px; min-width: 0; }
+.date-filters { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.date-filters::-webkit-scrollbar { display: none; }
+.fixture-first .market-filter-row { display: none; }
+.fixture-first .filters { padding-top: 7px; padding-bottom: 7px; }
+.filter-chip, .market-mode {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgba(244, 247, 251, .08);
+  border-radius: 10px;
+  background: #18263B;
+  color: #F4F7FB;
+  font-size: 10px;
+}
+.filter-chip.active, .market-mode.active { background: #16B978 !important; border-color: #16B978 !important; color: #F4F7FB !important; }
+.leagues-filter-button { flex: 0 0 auto; }
+.search-toggle { flex: 0 0 38px; min-width: 38px; padding: 0; font-size: 18px; }
+.market-filter-row { margin-top: 7px; }
+.market-toggle { display: flex; max-width: 100%; overflow-x: auto; border-radius: 10px; background: #18263B; }
+.market-mode { min-width: 48px; border: 0; }
+.search-box {
+  margin-top: 8px;
+  border-color: rgba(244, 247, 251, .12);
+  border-radius: 11px;
+  background: #18263B;
+  color: #F4F7FB;
+}
+.search-box input { color: #F4F7FB; }
+.search-box input::placeholder { color: #94A3B8; }
+.view { padding: 0 0 12px; }
+.league-section { margin: 0 0 6px; overflow: hidden; background: #18263B; }
+.league-heading {
+  min-height: 53px;
+  gap: 9px;
+  padding: 0 13px;
+  background: #18263B;
+  color: #F4F7FB;
+}
+.league-icon { display: none; }
+.league-country { font-size: 18px; }
+.league-name { font-size: 13px; }
+.league-country-name { display: none; }
+.league-count { min-width: 28px; padding: 5px 8px; background: #101B2D; font-size: 10px; }
+.league-chevron { font-size: 18px; }
+.league-matches { border-top: 1px solid rgba(244, 247, 251, .12); }
+.market-head, .match-row {
+  grid-template-columns: minmax(0, 1fr) repeat(3, minmax(44px, .52fr)) minmax(42px, .42fr);
+  gap: 6px;
+  padding-right: 11px;
+  padding-left: 11px;
+}
+.market-head { min-height: 31px; color: #94A3B8; font-size: 10px; }
+.match-row {
+  min-height: 82px;
+  padding-top: 9px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(244, 247, 251, .10);
+  cursor: pointer;
+}
+.match-row:last-child { border-bottom: 0; }
+.match-info { min-width: 0; }
+.match-open { cursor: pointer; }
+.match-open:focus-visible { outline: 2px solid #16B978; outline-offset: 2px; border-radius: 5px; }
+.match-time { margin-bottom: 6px; color: #94A3B8; font-size: 10px; }
+.match-teams { color: #F4F7FB; font-size: 12px; line-height: 1.45; }
+.odds-button, .more-odds {
+  min-height: 43px;
+  border-radius: 9px;
+  background: #101B2D;
+  color: #F4F7FB;
+  font-size: 13px;
+}
+.odds-button.selected { background: #16B978; }
+.more-odds { background: #1677FF; color: #F4F7FB; font-size: 11px; font-weight: 800; border: 1px solid rgba(244, 247, 251, .12); }
+.load-more-matches {
+  width: calc(100% - 24px);
+  min-height: 44px;
+  margin: 10px 12px;
+  border: 1px solid rgba(244, 247, 251, .12);
+  border-radius: 10px;
+  background: #18263B;
+  color: #F4F7FB;
+  font-weight: 800;
+  cursor: pointer;
+}
+.load-more-matches:disabled { opacity: .65; }
+
+.match-details-page { min-height: 65vh; padding-bottom: 12px; background: #101B2D; color: #F4F7FB; }
+.match-details-head {
+  padding: 18px 14px 20px;
+  border-bottom: 1px solid rgba(244, 247, 251, .14);
+  background: #18263B;
+  color: #F4F7FB;
+  text-align: center;
+  position: relative;
+}
+.match-detail-back {
+  position: absolute;
+  top: 16px;
+  left: 12px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(244, 247, 251, .10);
+  color: #F4F7FB;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+.match-detail-back:active { background: rgba(244, 247, 251, .20); }
+.match-details-league { color: #F4F7FB; font-size: 13px; }
+.match-details-league span { padding-left: 4px; color: #94A3B8; }
+.match-details-date { margin-top: 10px; color: #94A3B8; font-size: 12px; }
+.match-details-teams {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 14px;
+  font-size: 16px;
+}
+.match-details-teams span { color: #94A3B8; font-size: 13px; font-weight: 500; }
+.detail-market-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: #18263B;
+  color: #94A3B8;
+}
+.detail-market-search input {
+  width: 100%;
+  height: 46px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #F4F7FB;
+  font-size: 13px;
+}
+.detail-market-search input::placeholder { color: #94A3B8; }
+.detail-market-search span { font-size: 20px; }
+.detail-market-categories {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 0 12px 12px;
+  border-bottom: 1px solid rgba(244, 247, 251, .14);
+  scrollbar-width: none;
+}
+.detail-market-categories::-webkit-scrollbar { display: none; }
+.detail-category {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 22px;
+  background: #18263B;
+  color: #F4F7FB;
+  font-weight: 800;
+  cursor: pointer;
+}
+.detail-category.active { background: #16B978; }
+.detail-market-group { border-bottom: 1px solid rgba(244, 247, 251, .14); }
+.detail-market-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 57px;
+  padding: 0 17px;
+  border: 0;
+  background: transparent;
+  color: #F4F7FB;
+  text-align: left;
+  cursor: pointer;
+}
+.detail-market-heading span:first-child { color: #94A3B8; font-size: 21px; }
+.detail-market-heading strong { flex: 1; font-size: 14px; }
+.detail-market-heading span:last-child { color: #94A3B8; font-size: 16px; }
+.detail-market-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+.detail-odds-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 0 13px;
+  background: #18263B;
+  font-size: 12px;
+}
+.detail-odds-button b { color: #16B978; font-size: 14px; }
+.detail-odds-button.selected b { color: #F4F7FB; }
+.match-details-page ~ * { color: #F4F7FB; }
+
+/* ---------------- Compact typography (smaller fonts) ---------------- */
+.brand-text, .brand-text b { font-size: 13px; }
+.brand-text small { font-size: 8px; }
+.wallet { font-size: 12px; }
+.tab { font-size: 12px; }
+.sport-link { font-size: 9px; }
+.bottom-link { font-size: 9px; }
+.promo-kicker { font-size: 9px; }
+.promo h1 { font-size: clamp(18px, 4.97vw, 25px); }
+.promo p { font-size: 10px; }
+.winner-ticker { font-size: 10px; }
+.top-games-head { font-size: 12px; }
+.section-title { font-size: 11px; }
+.card h4 { font-size: 13px; }
+.meta { font-size: 10px; }
+.league-name { font-size: 12px; }
+.league-country { font-size: 16px; }
+.league-count { font-size: 9px; }
+.league-chevron { font-size: 16px; }
+.market-head { font-size: 9px; }
+.match-time { font-size: 9px; }
+.match-teams { font-size: 11px; }
+.odds-button { font-size: 12px; }
+.more-odds { font-size: 10px; }
+.filter-chip, .market-mode { font-size: 9px; }
+.select-wrap select { font-size: 11px; }
+.btn { font-size: 13px; }
+.empty-state { font-size: 11px; }
+.games-tab { font-size: 10px; }
+.game-controls label { font-size: 9px; }
+.promo-card h3 { font-size: 13px; }
+.promo-card p { font-size: 10px; }
+
+/* ---------------- Games-tab country selector ---------------- */
+.game-country-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+}
+.game-country-row select {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+}
+.game-country-row option { background: var(--card); color: var(--text); }
+
+/* The fixture lobby was designed with fixed navy colors; restore theme tokens in light mode. */
+[data-theme="light"] .filters { background: var(--bg); }
+[data-theme="light"] .filters .select-wrap {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--text);
+}
+[data-theme="light"] .filters .select-wrap select,
+[data-theme="light"] .filters .select-wrap option { color: var(--text); }
+[data-theme="light"] .filters .select-wrap option { background: var(--card); }
+[data-theme="light"] .filter-chip,
+[data-theme="light"] .market-mode {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--text);
+}
+[data-theme="light"] .filter-chip.active,
+[data-theme="light"] .market-mode.active { background: var(--teal) !important; color: #fff !important; }
+[data-theme="light"] .bottom-nav {
+  background: var(--card);
+  border-top: 1px solid var(--border);
+}
+[data-theme="light"] .bottom-link { color: var(--muted); }
+[data-theme="light"] .bottom-link.active { color: var(--teal); }
+[data-theme="light"] .market-toggle { background: var(--card); }
+[data-theme="light"] .search-box {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--muted);
+}
+[data-theme="light"] .search-box input { color: var(--text); }
+[data-theme="light"] .search-box input::placeholder { color: var(--muted); }
+[data-theme="light"] .league-section,
+[data-theme="light"] .league-heading { background: var(--card); }
+[data-theme="light"] .league-heading { color: var(--text); }
+[data-theme="light"] .league-count { background: var(--bg); color: var(--text); }
+[data-theme="light"] .league-matches { border-color: var(--border); }
+[data-theme="light"] .market-head { color: var(--muted); }
+[data-theme="light"] .match-row { border-color: var(--border); }
+[data-theme="light"] .match-time { color: var(--muted); }
+[data-theme="light"] .match-teams { color: var(--text); }
+[data-theme="light"] .odds-button {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+}
+[data-theme="light"] .odds-button.selected { background: var(--teal); color: #fff; }
+[data-theme="light"] .more-odds { color: #fff; }
+[data-theme="light"] .load-more-matches {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--text);
+}
+[data-theme="light"] .match-details-page {
+  background: var(--bg);
+  color: var(--text);
+}
+[data-theme="light"] .match-details-head {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--text);
+}
+[data-theme="light"] .match-detail-back { background: var(--bg); color: var(--text); }
+[data-theme="light"] .match-detail-back:active { background: rgba(16, 27, 45, .1); }
+[data-theme="light"] .match-details-league { color: var(--text); }
+[data-theme="light"] .match-details-league span,
+[data-theme="light"] .match-details-date,
+[data-theme="light"] .match-details-teams span { color: var(--muted); }
+[data-theme="light"] .detail-market-search { background: var(--card); color: var(--muted); }
+[data-theme="light"] .detail-market-search input { color: var(--text); }
+[data-theme="light"] .detail-market-search input::placeholder { color: var(--muted); }
+[data-theme="light"] .detail-market-categories,
+[data-theme="light"] .detail-market-group { border-color: var(--border); }
+[data-theme="light"] .detail-category { background: var(--card); color: var(--text); }
+[data-theme="light"] .detail-category.active { background: var(--teal); color: #fff; }
+[data-theme="light"] .detail-market-heading { color: var(--text); }
+[data-theme="light"] .detail-market-heading span:first-child,
+[data-theme="light"] .detail-market-heading span:last-child { color: var(--muted); }
+[data-theme="light"] .detail-odds-button { border: 1px solid var(--border); background: var(--card); color: var(--text); }
+[data-theme="light"] .detail-odds-button.selected { background: var(--teal); color: #fff; }
+[data-theme="light"] .detail-odds-button.selected b { color: #fff; }
+[data-theme="light"] .match-details-page ~ * { color: var(--text); }
+[data-theme="light"] .hulu-sheet {
+  background: var(--card) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+[data-theme="light"] .hulu-balance-bar,
+[data-theme="light"] .hulu-pay-card { background: var(--bg) !important; border-color: var(--border) !important; }
+[data-theme="light"] .provider-card { background: var(--card) !important; color: var(--text); }
+[data-theme="light"] .hulu-input-box,
+[data-theme="light"] .hulu-payto { background: var(--card); color: var(--text); }
+[data-theme="light"] .hulu-input-box input { color: var(--text); }
+[data-theme="light"] .payto-account strong { color: var(--text); }
+
+.app-footer {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 14px 10px 148px;
+  padding: 18px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--muted);
+  text-align: center;
+}
+.app-footer-brand { color: var(--text); font-size: 14px; }
+.app-footer-tagline { font-size: 10px; }
+.app-footer-contact { display: grid; gap: 4px; margin-top: 5px; font-size: 11px; }
+.app-footer-contact a { color: var(--teal); font-weight: 700; text-decoration: none; }
+.app-footer-contact a:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+
+@media (max-width: 380px) {
+  .filters { padding-right: 8px; padding-left: 8px; }
+  .filter-chip { padding-right: 9px; padding-left: 9px; }
+  .market-head, .match-row {
+    grid-template-columns: minmax(0, 1fr) repeat(3, minmax(38px, .49fr)) minmax(36px, .36fr);
+    gap: 4px;
+    padding-right: 7px;
+    padding-left: 7px;
+  }
+  .match-teams { font-size: 11px; }
+  .odds-button { font-size: 11px; }
+  .more-odds { font-size: 9px; }
+}
+
+@media (max-height: 520px) {
+  .filters { position: relative; top: auto; }
+}
+
+/* Video-reference layout for the sportsbook lobby. */
+.fixture-first .filters .select-row { align-items: center; }
+.fixture-first .filters .select-row .select-wrap { flex: 1 1 0; }
+.fixture-first .filters .select-row .search-toggle {
+  flex: 0 0 62px;
+  min-width: 62px;
+  height: 42px;
+  border-radius: 12px;
+  font-size: 18px;
+}
+.fixture-first .leagues-filter-button { display: none; }
+.fixture-first .market-filter-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 5px;
+}
+.fixture-first .market-toggle { gap: 4px; background: transparent; }
+.fixture-first .market-mode {
+  min-height: 31px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card);
+}
+.fixture-first .market-mode[data-market-mode="over-under"],
+.fixture-first .market-mode[data-market-mode="btts"] { display: none; }
+.fixture-first .filter-row:not(.market-filter-row) { justify-content: flex-start; }
+.fixture-first .date-filters { gap: 4px; }
+
+/* Bet History search, status chips, and date selector. */
+.bet-history-page { min-width: 0; padding: 0 10px 16px; }
+.bet-history-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  margin: 0 -10px 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+}
+.bet-history-heading > span { color: var(--teal); font-size: 17px; }
+.ticket-lookup { display: flex; gap: 9px; margin: 0 0 14px; }
+.ticket-search {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 10px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--muted);
+}
+.ticket-search > span { font-size: 19px; line-height: 1; }
+.ticket-search input {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+.ticket-search input::placeholder { color: var(--muted); }
+.ticket-check-button {
+  min-width: 94px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #16B978;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ticket-check-button:active { filter: brightness(.92); }
+.ticket-check-button:disabled { opacity: .65; cursor: wait; }
+.bet-status-filters {
+  display: flex;
+  gap: 8px;
+  margin: 0 -10px 13px;
+  padding: 0 10px 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.bet-status-filters::-webkit-scrollbar { display: none; }
+.bet-status-chip {
+  flex: 0 0 auto;
+  min-height: 39px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.bet-status-chip.active {
+  border-color: #16B978;
+  background: #16B978;
+  color: #fff;
+}
+.bet-chip-icon { margin-right: 7px; font-size: 12px; }
+.bet-history-date-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 39px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 11px;
+}
+.bet-history-date-label select {
+  max-width: 130px;
+  border: 0;
+  outline: 0;
+  appearance: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.bet-history-date-label option { background: var(--card); color: var(--text); }
+.bet-history-results { min-height: 40vh; padding-top: 10px; }
+.bet-history-results .bet-card { margin: 8px 0; }
+.bet-history-results .bet-card-title > span:first-child { min-width: 0; }
+.bet-ticket-id { margin: -2px 0 6px; color: var(--muted); font-size: 10px; }
+.bet-ticket-id b { color: var(--text); font-variant-numeric: tabular-nums; }
+.bet-history-empty {
+  display: grid;
+  min-height: 38vh;
+  align-content: center;
+  justify-items: center;
+  color: var(--muted);
+  text-align: center;
+}
+.bet-history-empty > span { font-size: 29px; }
+.bet-history-empty p { margin: 12px 0; font-size: 13px; }
+
+@media (max-width: 380px) {
+  .bet-history-page { padding-right: 8px; padding-left: 8px; }
+  .bet-history-heading { margin-right: -8px; margin-left: -8px; }
+  .bet-status-filters { margin-right: -8px; margin-left: -8px; padding-right: 8px; padding-left: 8px; }
+  .bet-status-chip { padding-right: 12px; padding-left: 12px; }
+  .ticket-check-button { min-width: 78px; padding-right: 12px; padding-left: 12px; }
+}
+
+/* Typography tuned to the compact mobile sportsbook reference. */
+body, button, input, select, textarea {
+  font-family: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.brand-text, .brand-text b { font-size: 16px; font-weight: 600; }
+.topbar .deposit-button { font-size: 13px; font-weight: 600 !important; }
+.league-name { font-size: 13px; font-weight: 600; }
+.league-count { font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.market-head { font-size: 10px; font-weight: 400; }
+.match-time { font-size: 10px; font-weight: 400; }
+.match-teams { font-size: 12px; font-weight: 600; }
+.odds-button { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.more-odds { font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bottom-link { font-size: 10px; font-weight: 400; }
+
+/* Full-page, multi-tab bet slip. */
+.slip-modal {
+  z-index: 30;
+  display: block;
+  overflow: hidden;
+  padding: 0;
+  background: #101B2D;
+  color: #F4F7FB;
+}
+.slip-page {
+  width: min(100%, 720px);
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  margin: 0 auto;
+  padding: 0 0 max(12px, env(safe-area-inset-bottom));
+  background: #101B2D;
+  color: #F4F7FB;
+  scrollbar-width: thin;
+}
+.slip-toolbar {
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid rgba(244, 247, 251, .16);
+}
+.slip-back, .slip-clear {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  background: transparent;
+  color: #F4F7FB;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.slip-back > span:first-child { font-size: 25px; line-height: 1; }
+.slip-clear {
+  padding: 0 13px;
+  border: 1px solid rgba(244, 247, 251, .14);
+  border-radius: 11px;
+  background: #18263B;
+  color: #F2B84B;
+  font-size: 12px;
+}
+.slip-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(244, 247, 251, .14);
+}
+.slip-tab {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid rgba(244, 247, 251, .10);
+  border-radius: 12px;
+  background: #18263B;
+  color: rgba(244, 247, 251, .72);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.slip-tab.active {
+  border-color: #16B978;
+  background: rgba(22, 185, 120, .18);
+  color: #F4F7FB;
+  box-shadow: inset 0 -2px #16B978;
+}
+.slip-tab-count {
+  min-width: 22px;
+  height: 22px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(244, 247, 251, .12);
+  color: #F4F7FB;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.slip-picks-list {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 10px 14px 14px;
+}
+.slip-pick {
+  display: grid;
+  gap: 8px;
+  padding: 13px 14px;
+  border: 1px solid rgba(244, 247, 251, .10);
+  border-radius: 13px;
+  background: #18263B;
+}
+.slip-pick-head {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.slip-pick-ball { flex: 0 0 auto; font-size: 16px; }
+.slip-pick-match {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #F4F7FB;
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.slip-pick-remove {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border: 1.5px solid #F2B84B;
+  border-radius: 50%;
+  background: transparent;
+  color: #F2B84B;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.slip-pick-detail {
+  display: grid;
+  grid-template-columns: minmax(74px, auto) 8px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+  padding-left: 25px;
+  color: rgba(244, 247, 251, .68);
+  font-size: 12px;
+}
+.slip-pick-detail i { color: #16B978; font-style: normal; }
+.slip-pick-detail strong {
+  overflow: hidden;
+  color: #F4F7FB;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.slip-pick-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 24px;
+  padding-left: 25px;
+}
+.slip-pick-result strong {
+  color: #16B978;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.slip-pick.closed { border-color: rgba(242, 184, 75, .32); }
+.slip-pick.closed .slip-pick-result strong { color: #F2B84B; }
+.slip-pick-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #F2B84B;
+  font-size: 12px;
+  font-weight: 700;
+}
+.slip-empty {
+  padding: 28px 12px;
+  color: rgba(244, 247, 251, .68);
+  text-align: center;
+  font-size: 13px;
+}
+.slip-wager {
+  display: grid;
+  gap: 10px;
+  margin: 0 14px;
+  padding: 13px 0 10px;
+  border-top: 1px solid rgba(244, 247, 251, .18);
+}
+.slip-stake-label {
+  display: grid;
+  gap: 8px;
+  color: rgba(244, 247, 251, .78);
+  font-size: 13px;
+  font-weight: 600;
+}
+.slip-stake-label input {
+  width: 100%;
+  min-height: 54px;
+  padding: 0 14px;
+  border: 1px solid rgba(244, 247, 251, .20);
+  border-radius: 12px;
+  outline: none;
+  background: #18263B;
+  color: #F4F7FB;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.slip-stake-label input:focus { border-color: #1677FF; }
+.slip-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.slip-presets button {
+  min-height: 42px;
+  border: 1px solid rgba(244, 247, 251, .12);
+  border-radius: 10px;
+  background: #18263B;
+  color: #F4F7FB;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.slip-presets button.active {
+  border-color: #16B978;
+  background: #16B978;
+  color: #101B2D;
+}
+.slip-stake-limits {
+  margin-top: -4px;
+  color: rgba(244, 247, 251, .62);
+  font-size: 11px;
+}
+.slip-payout-summary {
+  overflow: hidden;
+  border: 1px solid rgba(244, 247, 251, .18);
+  border-radius: 11px;
+}
+.slip-payout-summary > div {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 13px;
+  color: rgba(244, 247, 251, .78);
+  font-size: 13px;
+}
+.slip-payout-summary > div + div { border-top: 1px solid rgba(244, 247, 251, .18); }
+.slip-payout-summary strong {
+  color: #F4F7FB;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.slip-payout-summary > div:first-child strong { color: #F2B84B; }
+.slip-tax-info {
+  overflow: hidden;
+  border-radius: 10px;
+  background: #18263B;
+  color: #F4F7FB;
+}
+.slip-tax-info summary {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 13px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.slip-tax-info p {
+  margin: 0;
+  padding: 0 13px 12px;
+  color: rgba(244, 247, 251, .68);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.slip-odds-toggle {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #F4F7FB;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.slip-odds-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.slip-toggle-track {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  flex: 0 0 38px;
+  border-radius: 999px;
+  background: rgba(244, 247, 251, .24);
+  transition: background .15s ease;
+}
+.slip-toggle-track::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #F4F7FB;
+  content: "";
+  transition: transform .15s ease;
+}
+.slip-odds-toggle input:checked + .slip-toggle-track { background: #16B978; }
+.slip-odds-toggle input:checked + .slip-toggle-track::after {
+  transform: translateX(16px);
+  background: #101B2D;
+}
+.slip-odds-toggle input:focus-visible + .slip-toggle-track { outline: 2px solid #F2B84B; outline-offset: 2px; }
+.slip-odds-help {
+  width: 19px;
+  height: 19px;
+  display: inline-grid;
+  place-items: center;
+  margin-left: 1px;
+  border: 1px solid rgba(244, 247, 251, .46);
+  border-radius: 50%;
+  color: rgba(244, 247, 251, .76);
+  font-size: 11px;
+  font-weight: 700;
+}
+.slip-remove-closed {
+  min-height: 48px;
+  margin: 0 14px 10px;
+  border: 0;
+  border-radius: 11px;
+  background: #F2B84B;
+  color: #101B2D;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.slip-error {
+  margin: 0 14px 10px;
+  color: #F2B84B;
+  font-size: 12px;
+}
+.slip-actions {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: minmax(105px, .8fr) minmax(150px, 1.5fr);
+  gap: 9px;
+  margin-top: auto;
+  padding: 10px 14px max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(244, 247, 251, .14);
+  background: #101B2D;
+}
+.slip-share, .slip-confirm {
+  min-height: 50px;
+  border-radius: 11px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.slip-share {
+  border: 1px solid rgba(244, 247, 251, .18);
+  background: #18263B;
+  color: rgba(244, 247, 251, .78);
+}
+.slip-confirm {
+  border: 1px solid #1677FF;
+  background: #1677FF;
+  color: #F4F7FB;
+}
+.slip-confirm:disabled { opacity: .48; cursor: not-allowed; }
+
+@media (max-width: 380px) {
+  .slip-toolbar { min-height: 62px; padding-right: 11px; padding-left: 11px; }
+  .slip-tabs { gap: 5px; padding-right: 9px; padding-left: 9px; }
+  .slip-tab { gap: 5px; font-size: 12px; }
+  .slip-picks-list { padding-right: 9px; padding-left: 9px; }
+  .slip-pick { padding: 11px; }
+  .slip-pick-detail { grid-template-columns: minmax(68px, auto) 7px minmax(0, 1fr); gap: 6px; }
+  .slip-wager { margin-right: 9px; margin-left: 9px; }
+  .slip-remove-closed { margin-right: 9px; margin-left: 9px; }
+  .slip-error { margin-right: 9px; margin-left: 9px; }
+  .slip-actions { padding-right: 9px; padding-left: 9px; }
+}
+
+/* In-app admin console (visible to ADMIN_IDS only). */
+.admin-card {
+  margin: 8px 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--card);
+  text-align: left;
+}
+.admin-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.admin-tab {
+  flex: 1;
+  min-width: 84px;
+  padding: 9px 8px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin-tab.active { background: var(--teal); border-color: var(--teal); color: #fff; }
+.admin-search { display: flex; gap: 8px; margin: 12px 0; }
+.admin-search input {
+  flex: 1;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card);
+  color: inherit;
+  font-size: 12px;
+}
+.admin-search .btn { flex: 0 0 auto; padding: 10px 14px; }
+.admin-actions { display: flex; gap: 8px; margin-top: 10px; }
+.admin-actions .btn { flex: 1; padding: 9px; font-size: 12px; }
+
+/* Compact sizing: bet-slip tabs and match-list odds boxes. */
+.slip-tabs { gap: 6px; padding: 8px 12px; }
+.slip-tab { min-height: 32px; gap: 6px; border-radius: 8px; font-size: 11px; }
+.slip-tab-count { min-width: 17px; height: 17px; padding: 0 4px; font-size: 9px; }
+.match-row .odds-button,
+.match-row .more-odds { min-height: 30px; border-radius: 7px; font-size: 11px; }
+.match-row .more-odds { font-size: 10px; }
+
+/* Clickable ticket cards + ticket detail page. */
+.bet-card.clickable { cursor: pointer; transition: border-color .15s ease, transform .15s ease; }
+.bet-card.clickable:hover { border-color: var(--teal); }
+.bet-card.clickable:active { transform: scale(.995); }
+.bet-card.clickable:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+.bet-detail-page { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 24px; }
+.bet-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0 6px;
+}
+.bet-detail-heading {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.bet-detail-heading b { font-variant-numeric: tabular-nums; }
+.bet-detail-card {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.bet-detail-match { font-size: 14px; font-weight: 700; color: var(--text); }
+.bet-detail-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.bet-detail-row b { color: var(--text); font-variant-numeric: tabular-nums; }
+.bet-detail-sub {
+  margin: 6px 2px 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+}
+.bet-detail-legs { display: grid; gap: 8px; }
+.bet-detail-leg {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.bet-detail-leg-match { font-size: 13px; font-weight: 600; color: var(--text); }
+.bet-detail-leg-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.bet-detail-leg-line b { color: var(--teal-dark); font-variant-numeric: tabular-nums; }
+.bet-detail-leg .badge { justify-self: start; }
+
+/* ---------------- Global compact density ----------------
+   Shrinks text sizes and the boxes that hold them across the whole app.
+   Declared last so it wins the cascade for every component below. */
+body { font-size: 12px; padding-bottom: 100px; }
+.card { padding: 10px 11px; border-radius: 10px; }
+.meta { font-size: 10px; }
+.badge { font-size: 9px; padding: 2px 7px; }
+.btn { padding: 9px 12px; border-radius: 9px; font-size: 12px; }
+.section-title { font-size: 10px; margin: 9px 4px 2px; }
+
+/* Top bar + icon rail */
+.topbar { min-height: 50px; padding: 7px 10px; }
+.brand { font-size: 14px; }
+.brand-text, .brand-text b { font-size: 12px; }
+.brand-text small { font-size: 7px; }
+.brand-logo-img { width: 28px; height: 28px; }
+.brand-logo-img.sm { width: 20px; height: 20px; }
+.back-button { flex: 0 0 30px; width: 30px; height: 30px; font-size: 17px; }
+.balance-pill, .deposit-button, .language-button { min-height: 30px; }
+.balance-pill { padding: 0 7px; font-size: 10px; }
+.balance-pill .cur { font-size: 8px; }
+.deposit-button { padding: 0 11px; font-size: 12px !important; }
+.topbar .deposit-button { font-size: 12px !important; }
+.theme-toggle { width: 26px; height: 26px; font-size: 12px; }
+.sport-link { min-height: 44px; flex: 1 0 64px; font-size: 9px; }
+.sport-link span { font-size: 13px; }
+
+/* Hero + ticker + top games */
+.promo { min-height: 140px; padding: 16px 14px; }
+.promo-brand-mini { font-size: 11px; margin-bottom: 4px; }
+.promo-kicker { padding: 3px 7px; font-size: 8px; }
+.promo h1 { margin: 7px 0 4px; font-size: clamp(16px, 4.5vw, 22px); }
+.promo p { font-size: 9px; }
+.promo-ball { font-size: clamp(56px, 17vw, 88px); }
+.hero-cta { margin-top: 7px; padding: 6px 12px; font-size: 9px; }
+.winner-ticker { margin: 6px 8px 0; padding: 6px 10px; font-size: 10px; }
+.top-games-section { margin: 8px; }
+.top-games-head { margin-bottom: 6px; font-size: 11px; }
+.see-all-btn { padding: 3px 8px; font-size: 9px; }
+.quick-games-row { gap: 5px; margin-bottom: 6px; }
+.quick-game-tile { padding: 6px 3px; gap: 2px; }
+.quick-game-tile span { font-size: 14px; }
+.quick-game-tile b { font-size: 8px; }
+.quick-game-tile small { font-size: 7px; }
+.game-posters-row { gap: 6px; }
+.game-poster { min-height: 58px; padding: 9px 6px; }
+.game-poster strong { font-size: 10px; }
+.game-poster small { font-size: 8px; }
+
+/* Filters row */
+.filters { top: 50px; padding: 7px 9px 6px; }
+.filters .select-row { gap: 6px; margin-bottom: 6px; }
+.filters .select-wrap { min-height: 36px; border-radius: 10px; }
+.select-wrap { padding: 0 9px; gap: 6px; border-radius: 9px; }
+.select-wrap select { height: 36px; font-size: 11px; }
+.filter-chip, .market-mode { min-height: 28px; padding: 0 10px; font-size: 9px; }
+.calendar-button { min-width: 27px; font-size: 14px; }
+.search-toggle { flex: 0 0 34px; min-width: 34px; font-size: 15px; }
+.fixture-first .filters .select-row .search-toggle { flex: 0 0 50px; min-width: 50px; height: 36px; font-size: 15px; }
+.search-box { margin-top: 6px; }
+.search-box input { height: 34px; font-size: 11px; }
+.filter-notice { font-size: 9px; }
+
+/* League + match list */
+.league-section { margin: 0 0 5px; }
+.league-heading { min-height: 44px; gap: 7px; padding: 0 11px; }
+.league-country { font-size: 15px; }
+.league-name { font-size: 12px; }
+.league-count { min-width: 23px; padding: 3px 7px; font-size: 9px; }
+.league-star, .league-chevron { font-size: 14px; }
+.market-head, .match-row { gap: 5px; padding-right: 9px; padding-left: 9px; }
+.market-head { min-height: 26px; font-size: 9px; }
+.match-row { min-height: 62px; padding-top: 7px; padding-bottom: 8px; }
+.match-time { margin-bottom: 4px; font-size: 9px; }
+.match-teams { font-size: 11px; }
+.odds-button, .more-odds { border-radius: 7px; font-size: 11px; }
+.match-row .odds-button, .match-row .more-odds { min-height: 32px; font-size: 11px; }
+.match-row .more-odds { font-size: 10px; }
+.extra-market-grid .odds-button { min-width: 56px; min-height: 36px; font-size: 9px; }
+.load-more-matches { min-height: 38px; margin: 8px 10px; font-size: 11px; }
+.empty-state { padding: 22px 14px; font-size: 11px; }
+.app-footer { margin: 10px 8px 112px; padding: 13px 11px; gap: 5px; }
+.app-footer-brand { font-size: 12px; }
+.app-footer-contact { font-size: 10px; }
+
+/* Match detail page */
+.match-details-head { padding: 13px 12px 14px; }
+.match-detail-back { top: 12px; left: 10px; width: 30px; height: 30px; font-size: 15px; }
+.match-details-league { font-size: 12px; }
+.match-details-date { margin-top: 7px; font-size: 11px; }
+.match-details-teams { margin-top: 10px; gap: 6px; font-size: 14px; }
+.match-details-teams span { font-size: 11px; }
+.detail-market-search { margin: 9px; padding: 0 11px; }
+.detail-market-search input { height: 38px; font-size: 12px; }
+.detail-market-categories { gap: 6px; padding: 0 9px 9px; }
+.detail-category { min-height: 32px; padding: 0 13px; border-radius: 18px; font-size: 11px; }
+.detail-market-heading { min-height: 46px; gap: 9px; padding: 0 13px; }
+.detail-market-heading span:first-child { font-size: 17px; }
+.detail-market-heading strong { font-size: 12px; }
+.detail-market-heading span:last-child { font-size: 13px; }
+.detail-market-grid { gap: 6px; padding: 0 9px 9px; }
+.detail-odds-button { min-height: 42px; padding: 0 11px; font-size: 11px; }
+.detail-odds-button b { font-size: 12px; }
+.league-page-header { margin: 5px 8px 6px; padding: 8px 10px; gap: 8px; }
+.league-back-btn { width: 28px; height: 28px; font-size: 13px; }
+.league-page-title { font-size: 12px; }
+.league-page-count { font-size: 10px; }
+
+/* Slip bar + bottom navigation */
+.slip-bar { min-height: 38px; padding: 5px 10px !important; }
+.slip-summary { gap: 6px; }
+.slip-summary strong { font-size: 10px; }
+.slip-summary small { font-size: 8px; }
+.slip-count { padding: 2px 5px; font-size: 9px; }
+.slip-open-button { padding: 6px 9px; font-size: 9px; }
+.bottom-nav { min-height: 50px; }
+.bottom-link { font-size: 8px; }
+.bottom-link > span { font-size: 14px; line-height: 17px; }
+.nav-badge { min-width: 13px; padding: 1px 3px; font-size: 8px; }
+.help-button { right: 12px; bottom: 104px; width: 38px; height: 38px; font-size: 17px; }
+
+/* Cards, live, jackpot, games, promo */
+.bet-card, .profile-card { margin: 6px 8px; padding: 11px; border-radius: 10px; }
+.bet-card-title { margin-bottom: 5px; font-size: 11px; }
+.bet-ticket-id { margin: -1px 0 5px; font-size: 9px; }
+.cashout-btn { margin-top: 6px; padding: 8px 10px; font-size: 10px; }
+.live-card { margin: 6px 8px; padding: 10px 11px; }
+.live-head { margin-bottom: 7px; }
+.live-teams { gap: 6px; font-size: 11px; }
+.live-teams strong { padding: 3px 8px; font-size: 12px; }
+.jackpot-card { margin: 8px; padding: 11px; }
+.jackpot-hero { padding: 10px; margin-bottom: 9px; }
+.jackpot-hero strong { font-size: 15px; }
+.jackpot-teams { font-size: 10px; }
+.jackpot-pick-btn { width: 30px; height: 28px; }
+.games-tabs { gap: 5px; margin: 8px; }
+.games-tab { padding: 8px 5px; font-size: 10px; }
+.game-panel { margin: 0 8px 10px; padding: 11px; }
+.aviator-stage { height: 120px; margin-bottom: 9px; }
+.aviator-mult { font-size: 28px; }
+.aviator-plane { font-size: 21px; }
+.game-soon { padding: 26px 14px; }
+.game-soon-icon { font-size: 28px; }
+.game-soon strong { font-size: 13px; }
+.game-soon p { font-size: 11px; }
+.game-country-row select { height: 34px; font-size: 11px; }
+.game-controls input { padding: 7px; }
+.promo-list { gap: 8px; margin: 8px; }
+.promo-card { padding: 11px; }
+.promo-card h3 { font-size: 12px; }
+.promo-card p { font-size: 10px; }
+.stat-grid { gap: 6px; margin: 10px 0; }
+.stat { padding: 8px; gap: 2px; }
+.stat strong { font-size: 13px; }
+.leaderboard-row .rank { font-size: 11px; }
+
+/* Left drawers */
+.side-drawer { padding: 14px 12px 22px; }
+.drawer-header { min-height: 34px; margin-bottom: 12px; }
+.drawer-brand { font-size: 14px; }
+.drawer-back { width: 30px; height: 30px; font-size: 22px; }
+.drawer-actions, .drawer-shortcuts { gap: 8px; margin: 6px 0 12px; }
+.drawer-actions button, .drawer-shortcuts button { min-height: 38px; border-radius: 11px; font-size: 11px; }
+.drawer-shortcuts { padding: 8px 10px; }
+.drawer-pill-btn { padding: 8px; font-size: 11px; }
+.drawer-account { padding: 10px; gap: 9px; }
+.drawer-account strong { font-size: 12px; }
+.drawer-account small { font-size: 10px; }
+.account-avatar { width: 40px; height: 40px; font-size: 17px; }
+.drawer-menu { margin-top: 12px; }
+.drawer-menu button { min-height: 44px; gap: 11px; font-size: 12px; }
+.drawer-menu button > span { font-size: 16px; }
+.drawer-section-hdr { padding: 8px 12px; font-size: 11px; }
+.drawer-league { min-height: 30px; gap: 9px; font-size: 11px; }
+.drawer-league-star { width: 28px; height: 28px; font-size: 14px; }
+.drawer-sport { min-height: 42px; gap: 8px; }
+.drawer-sport > span:nth-child(2) { font-size: 12px; }
+.drawer-country { min-height: 34px; gap: 8px; font-size: 11px; }
+.drawer-loading { font-size: 10px; }
+
+/* Wallet / deposit sheet */
+.wallet-sheet { padding: 6px 12px calc(18px + env(safe-area-inset-bottom)); }
+.sheet-handle { margin: 2px auto 6px; }
+.wallet-sheet-header { min-height: 40px; }
+.wallet-sheet-header h2 { font-size: 13px; }
+.round-button { width: 30px; height: 30px; font-size: 16px; }
+.wallet-overview { margin: 6px 0 10px; padding: 12px; border-radius: 14px; }
+.wallet-total { margin: 5px 0 12px; }
+.wallet-total strong { font-size: 22px; }
+.wallet-total span { font-size: 11px; }
+.wallet-actions { gap: 6px; margin-bottom: 18px; }
+.wallet-actions button { min-height: 46px; font-size: 12px; }
+.balance-list > div { min-height: 52px; padding: 7px 9px; gap: 8px; }
+.balance-icon { width: 32px; height: 32px; flex: 0 0 32px; font-size: 14px; }
+.balance-list b, .wallet-transaction-link b { font-size: 11px; }
+.balance-list > div > strong { font-size: 11px; }
+.wallet-transaction-link { padding: 9px; gap: 8px; }
+.deposit-form { margin-top: 10px; padding: 10px; }
+.deposit-form label { margin-bottom: 6px; font-size: 10px; }
+.deposit-input-row input, .deposit-form input[type="tel"] { padding: 8px; }
+.quick-stakes { gap: 5px; margin-bottom: 8px; }
+.quick-stakes button { padding: 6px 3px; font-size: 10px; }
+.method-pills { gap: 5px; margin-bottom: 8px; }
+.method-pill { padding: 6px 10px; font-size: 10px; }
+.hulu-balance-bar { margin: 8px 0 11px; padding: 10px; }
+.hulu-bal-val { font-size: 16px; }
+.hulu-pay-card { padding: 11px; }
+.hulu-payto { padding: 8px 10px; margin-top: 8px; }
+.payto-account strong { font-size: 14px; }
+.hulu-provider-grid { gap: 6px; margin-bottom: 11px; }
+.provider-card { padding: 9px 5px 6px; gap: 5px; }
+.prov-logo { width: 36px; height: 28px; }
+.hulu-input-box { padding: 8px 10px; }
+.hulu-input-box input { font-size: 12px; }
+.hulu-submit-btn { margin-top: 11px; padding: 10px; font-size: 12px; }
+.hulu-goto-wallet { padding: 7px 10px; font-size: 10px; }
+
+/* Bet slip page */
+.slip-toolbar { min-height: 54px; padding: 8px 12px; }
+.slip-back, .slip-clear { min-height: 36px; font-size: 13px; }
+.slip-back > span:first-child { font-size: 21px; }
+.slip-clear { padding: 0 11px; font-size: 11px; }
+.slip-tabs { padding: 7px 11px; }
+.slip-tab { min-height: 30px; gap: 5px; font-size: 10px; }
+.slip-tab-count { min-width: 17px; height: 17px; font-size: 9px; }
+.slip-picks-list { padding: 8px 11px 11px; }
+.slip-pick { padding: 10px 11px; gap: 6px; border-radius: 11px; }
+.slip-pick-match { font-size: 12px; }
+.slip-pick-remove { width: 26px; height: 26px; flex: 0 0 26px; font-size: 15px; }
+.slip-pick-detail { padding-left: 21px; font-size: 11px; }
+.slip-pick-detail strong { font-size: 12px; }
+.slip-pick-result { min-height: 20px; padding-left: 21px; }
+.slip-pick-result strong { font-size: 12px; }
+.slip-pick-status { font-size: 11px; }
+.slip-empty { padding: 22px 10px; font-size: 12px; }
+.slip-wager { margin: 0 11px; padding: 11px 0 8px; gap: 8px; }
+.slip-stake-label { font-size: 12px; }
+.slip-stake-label input { min-height: 44px; font-size: 16px; }
+.slip-presets button { min-height: 36px; font-size: 12px; }
+.slip-stake-limits { font-size: 10px; }
+.slip-payout-summary > div { min-height: 36px; padding: 7px 11px; font-size: 12px; }
+.slip-payout-summary strong { font-size: 13px; }
+.slip-tax-info summary { min-height: 36px; padding: 0 11px; font-size: 12px; }
+.slip-tax-info p { padding: 0 11px 9px; font-size: 10px; }
+.slip-odds-toggle { min-height: 34px; font-size: 12px; }
+.slip-bonus-row { padding: 5px 9px; font-size: 10px; }
+.slip-remove-closed { min-height: 42px; font-size: 12px; }
+.slip-error { font-size: 11px; }
+.slip-share, .slip-confirm { min-height: 44px; font-size: 12px; }
+.slip-actions { gap: 7px; padding: 8px 11px max(8px, env(safe-area-inset-bottom)); }
+
+/* Bet history */
+.bet-history-heading { min-height: 48px; margin-bottom: 10px; font-size: 13px; }
+.bet-history-heading > span { font-size: 15px; }
+.ticket-lookup { gap: 7px; margin-bottom: 11px; }
+.ticket-search { padding: 0 11px; gap: 8px; }
+.ticket-search input { height: 40px; font-size: 11px; }
+.ticket-check-button { min-width: 80px; padding: 0 12px; font-size: 11px; }
+.bet-status-filters { gap: 6px; margin-bottom: 10px; }
+.bet-status-chip { min-height: 32px; padding: 0 12px; font-size: 10px; }
+.bet-history-date-label { min-height: 32px; padding: 0 10px; font-size: 10px; }
+.bet-history-results { min-height: 34vh; padding-top: 8px; }
+.bet-history-results .bet-card { margin: 6px 0; }
+.bet-history-empty > span { font-size: 24px; }
+.bet-history-empty p { margin: 9px 0; font-size: 12px; }
+
+/* Ticket detail */
+.bet-detail-page { gap: 8px; padding: 8px 10px 20px; }
+.bet-detail-heading { font-size: 12px; }
+.bet-detail-card { gap: 6px; padding: 11px; }
+.bet-detail-match { font-size: 12px; }
+.bet-detail-row { font-size: 11px; }
+.bet-detail-sub { font-size: 11px; }
+.bet-detail-leg { gap: 5px; padding: 10px 11px; }
+.bet-detail-leg-match { font-size: 12px; }
+.bet-detail-leg-line { font-size: 11px; }
+
+/* Modals + admin */
+.modal-card { padding: 12px 14px; }
+.modal-heading h3 { margin: 0 0 9px; font-size: 15px; }
+.notice-card p { font-size: 12px; }
+.admin-card { margin: 6px 8px; padding: 11px; }
+.admin-tabs { gap: 5px; margin: 9px 0; }
+.admin-tab { min-width: 72px; padding: 7px; font-size: 11px; }
+.admin-search { gap: 6px; margin: 9px 0; }
+.admin-search input { padding: 8px; font-size: 11px; }
+.admin-actions .btn { padding: 8px; font-size: 11px; }

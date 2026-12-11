@@ -1,0 +1,72 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: betting
+      POSTGRES_PASSWORD: betting
+      POSTGRES_DB: betting
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U betting -d betting"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Inside the compose network use service hostnames.
+      DATABASE_URL: postgresql://betting:betting@postgres:5432/betting
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Automated daily PostgreSQL backup (blueprint §8). Writes gzipped logical
+  # dumps into the `pgbackups` volume and prunes anything older than a week.
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://betting:betting@postgres:5432/betting
+      BACKUP_DIR: /backups
+      BACKUP_RETENTION_DAYS: "7"
+    volumes:
+      - ./scripts:/scripts:ro
+      - pgbackups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "while true; do /scripts/backup.sh || echo '[backup] run failed'; sleep 86400; done"
+
+volumes:
+  pgdata:
+  redisdata:
+  pgbackups:

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>AbayBet — Admin Console</title>
+  <link rel="icon" href="/app/abaybet-logo.jpg" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --navy: #101B2D;
+      --slate: #18263B;
+      --blue: #1677FF;
+      --green: #16B978;
+      --gold: #F2B84B;
+      --white: #F4F7FB;
+      --muted: #94a3b8;
+      --danger: #ef4444;
+      --border: rgba(22, 119, 255, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      background: var(--navy);
+      color: var(--white);
+      min-height: 100vh;
+    }
+
+    a { color: var(--blue); }
+
+    header.topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--slate);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+    .brand img { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; }
+    .brand .gold { color: var(--gold); }
+    .brand small { display: block; font-size: 9px; letter-spacing: 1.4px; color: var(--muted); font-weight: 600; }
+
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: rgba(22, 119, 255, 0.12);
+      color: var(--white);
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: filter 0.15s ease;
+    }
+    .btn:hover { filter: brightness(1.18); }
+    .btn.primary { background: var(--blue); border-color: var(--blue); }
+    .btn.green { background: var(--green); border-color: var(--green); color: #04120c; }
+    .btn.gold { background: var(--gold); border-color: var(--gold); color: #241a03; }
+    .btn.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+    .btn.ghost { background: transparent; }
+    .btn.sm { padding: 5px 10px; font-size: 11px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    main { padding: 18px; max-width: 1180px; margin: 0 auto; }
+
+    nav.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+    nav.tabs button {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    nav.tabs button.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+    .card {
+      background: var(--slate);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+    .stat { background: rgba(22, 119, 255, 0.06); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .stat .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .stat .value { font-size: 22px; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .stat .value.gold { color: var(--gold); }
+    .stat .value.green { color: var(--green); }
+
+    h2 { font-size: 15px; margin: 0 0 12px; }
+    h3 { font-size: 13px; margin: 0 0 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+    tr:last-child td { border-bottom: none; }
+    td.amount { font-variant-numeric: tabular-nums; font-weight: 700; }
+    td.actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+    .pill.PENDING { background: rgba(242, 184, 75, 0.18); color: var(--gold); }
+    .pill.APPROVED, .pill.FINISHED, .pill.WON { background: rgba(22, 185, 120, 0.18); color: var(--green); }
+    .pill.REJECTED, .pill.VOID, .pill.LOST { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    .pill.LIVE { background: rgba(22, 119, 255, 0.2); color: #7db4ff; }
+    .pill.UPCOMING { background: rgba(148, 163, 184, 0.18); color: var(--muted); }
+
+    .empty { color: var(--muted); padding: 22px 8px; text-align: center; font-size: 12px; }
+
+    input[type="text"], input[type="password"], input[type="number"], select {
+      background: rgba(16, 27, 45, 0.7);
+      border: 1px solid var(--border);
+      color: var(--white);
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--blue); }
+
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+
+    /* Login gate */
+    #login {
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--navy); z-index: 50; padding: 20px;
+    }
+    #login .card { width: 100%; max-width: 400px; }
+    #login h1 { font-size: 18px; margin: 0 0 6px; }
+    #login p { color: var(--muted); font-size: 12px; margin: 0 0 16px; }
+    #login input { width: 100%; margin-bottom: 10px; }
+    .hidden { display: none !important; }
+
+    #toast {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+      background: var(--slate); border: 1px solid var(--border);
+      padding: 12px 20px; border-radius: 10px; font-size: 12px; font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); z-index: 60; max-width: 90vw;
+    }
+    #toast.error { border-color: rgba(239, 68, 68, 0.6); color: #fca5a5; }
+    #toast.ok { border-color: rgba(22, 185, 120, 0.6); color: #86efac; }
+
+    .muted { color: var(--muted); }
+    .nowrap { white-space: nowrap; }
+
+    button, input, select, textarea {
+      font-family: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="login">
+    <div class="card">
+      <h1>AbayBet <span style="color:var(--gold)">Admin</span></h1>
+      <p>Sign in with the operator token (<code>ADMIN_API_TOKEN</code>). Inside Telegram the console signs in automatically when your account is an admin.</p>
+      <input id="token-input" type="password" placeholder="Admin token" autocomplete="current-password" />
+      <button class="btn primary" id="login-button" style="width:100%">Sign in</button>
+      <p id="login-error" class="hidden" style="color:#fca5a5;margin-top:12px"></p>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="/app/abaybet-logo.jpg" alt="AbayBet" />
+      <span>Abay<span class="gold">Bet</span> <small>ADMIN CONSOLE</small></span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn sm ghost" id="refresh-button">Refresh</button>
+      <button class="btn sm ghost" id="logout-button">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <nav class="tabs" id="tabs">
+      <button data-view="overview" class="active">Overview</button>
+      <button data-view="withdrawals">Withdrawals</button>
+      <button data-view="deposits">Deposits</button>
+      <button data-view="matches">Matches</button>
+      <button data-view="users">Users</button>
+      <button data-view="system">System</button>
+    </nav>
+    <section id="view"></section>
+  </main>
+
+  <div id="toast" class="hidden"></div>
+
+  <script src="/app/admin.js?v=abay2"></script>
+</body>
+
+</html>

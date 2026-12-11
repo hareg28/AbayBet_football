@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>AbayBet Ethiopia — Play • Bet • Win</title>
+  <link rel="icon" href="abaybet-logo.jpg" />
+  <link rel="stylesheet" href="styles.css?v=abay22" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("fb_theme");
+        if (saved !== "dark" && saved !== "light" && saved !== "classic") {
+          saved = "light";
+        }
+        document.documentElement.setAttribute("data-theme", saved);
+        document.documentElement.style.colorScheme = saved === "dark" ? "dark" : "light";
+      } catch (e) { /* ignore */ }
+    })();
+  </script>
+</head>
+
+<body>
+  <!-- Top Bar (Screenshot 1 & 3) -->
+  <header class="topbar">
+    <button type="button" id="back-button" class="back-button hidden" aria-label="Go back">←</button>
+    <button class="brand" id="home-button" aria-label="AbayBet Home">
+      <img src="abaybet-logo.jpg" width="34" height="34" style="width:34px;height:34px;object-fit:cover;border-radius:8px;flex-shrink:0;" class="brand-logo-img" alt="AbayBet" />
+      <span class="brand-text"><b>Abay</b><b class="brand-gold">Bet</b><small>PLAY • BET • WIN</small></span>
+    </button>
+    <div class="topbar-right">
+      <button id="theme-toggle" class="theme-toggle" aria-label="Switch theme" title="Theme">🌙 ⌄</button>
+      <button id="balance-toggle" class="balance-pill" aria-label="Hide balance">
+        <span aria-hidden="true">👁</span>
+        <span id="balance">—</span>
+        <span class="cur" id="currency">ETB</span>
+      </button>
+      <button id="deposit-button" class="deposit-button">Deposit</button>
+      <button id="language-button" class="language-button" aria-label="Change language">🇬🇧 ⌄</button>
+    </div>
+  </header>
+
+  <!-- Top Icon Rail (Screenshot 1) -->
+  <nav class="sport-rail" aria-label="AbayBet sections">
+    <button class="sport-link active" data-section="home"><span>🏠</span>Home</button>
+    <button class="sport-link" data-section="live"><span>📈</span>Live</button>
+    <button class="sport-link" data-section="games"><span>🎮</span>Games</button>
+  </nav>
+
+  <main>
+    <!-- Winner Ticker (Screenshot 1) -->
+    <div class="winner-ticker" id="winner-ticker">
+      <span class="winner-dot">🏆</span>
+      <span class="winner-text" id="winner-text">2519*****69 won <b>ETB 42,394.98</b></span>
+      <span class="winner-page" id="winner-page">1/10</span>
+    </div>
+
+    <!-- Hero Banner (AbayBet Logo + Brand) -->
+    <section class="promo abay-hero" id="hero-banner" aria-label="Welcome">
+      <div class="promo-copy">
+        <div class="promo-brand-mini"><img src="abaybet-logo.jpg" width="22" height="22" style="width:22px;height:22px;object-fit:cover;border-radius:6px;flex-shrink:0;" class="brand-logo-img sm" alt="AbayBet" />
+          <span>Abay<b class="brand-gold">Bet</b></span></div>
+        <span class="promo-kicker">🇪🇹 ABAYBET ETHIOPIA</span>
+        <h1>PLAY • BET<br />• WIN</h1>
+        <p>EVERY LEAGUE, EVERY MOMENT</p>
+        <button type="button" id="hero-play-btn" class="hero-cta">PLAY NOW!</button>
+      </div>
+      <div class="promo-ball" aria-hidden="true">⚽</div>
+    </section>
+
+    <!-- Top Games Strip (Screenshot 1) -->
+    <section class="top-games-section" id="top-games-section">
+      <div class="top-games-head">
+        <span>🎰 <strong>Top Games</strong></span>
+        <button type="button" id="see-all-games" class="see-all-btn">SEE ALL →</button>
+      </div>
+      <div class="quick-games-row">
+        <button type="button" class="quick-game-tile" data-quick-game="soon"><span>🎮</span><b>New
+            Games</b><small>COMING SOON</small></button>
+      </div>
+    </section>
+
+    <!-- Booking Code Bar -->
+    <div class="booking-bar">
+      <input id="booking-code-input" type="text" placeholder="Load Booking Code (e.g. AB-48291)" maxlength="12" />
+      <button id="booking-code-load" type="button">Load</button>
+    </div>
+
+    <!-- Sports, date, and team filters -->
+    <section class="filters" aria-label="Match filters">
+      <div class="select-row">
+        <label class="select-wrap">
+          <span aria-hidden="true">⚽</span>
+          <select id="sport-filter" aria-label="Football competition">
+            <option value="all">All Football</option>
+          </select>
+          <span class="select-chevron" aria-hidden="true">⌄</span>
+        </label>
+        <label class="select-wrap">
+          <span aria-hidden="true">🌐</span>
+          <select id="country-filter" aria-label="Country">
+            <option value="all">All Countries</option>
+          </select>
+          <span class="select-chevron" aria-hidden="true">⌄</span>
+        </label>
+        <button class="filter-chip search-toggle" id="match-search-toggle" type="button" aria-expanded="false" aria-label="Search matches">⌕</button>
+      </div>
+      <div class="filter-row">
+        <div class="date-filters" role="group" aria-label="Filter matches by date">
+          <button class="filter-chip" data-feed="popular">Top Leagues</button>
+          <button class="filter-chip active" data-date="today">Today</button>
+          <button class="filter-chip" data-date="tomorrow">Tomorrow</button>
+          <button class="filter-chip" data-date="dat2" id="day-after-tomorrow">Tuesday</button>
+          <button class="filter-chip calendar-button" id="calendar-button" aria-label="Choose date">🗓</button>
+          <input id="date-picker" type="date" class="visually-hidden" tabindex="-1" />
+        </div>
+        <button class="filter-chip leagues-filter-button" id="open-sports-menu" type="button">Leagues</button>
+      </div>
+      <div class="filter-row market-filter-row">
+        <div class="market-toggle" role="group" aria-label="Market type">
+          <button class="market-mode active" data-market-mode="three-way">3 way</button>
+          <button class="market-mode" data-market-mode="double-chance">Double Chance</button>
+          <button class="market-mode" data-market-mode="over-under">O/U 2.5</button>
+          <button class="market-mode" data-market-mode="btts">GG/NG</button>
+        </div>
+      </div>
+      <label class="search-box hidden" id="search-box">
+        <span aria-hidden="true">⌕</span>
+        <input id="match-search" type="search" placeholder="Search teams or leagues" />
+        <button id="clear-search" aria-label="Clear search">×</button>
+      </label>
+      <div id="filter-notice" class="filter-notice hidden"></div>
+    </section>
+
+    <section id="view" class="view" aria-live="polite">
+      <div class="loading">Loading matches…</div>
+    </section>
+  </main>
+
+  <footer class="app-footer" aria-label="AbayBet support">
+    <strong class="app-footer-brand">AbayBet</strong>
+    <span class="app-footer-tagline">By Ethiopians, for Ethiopians</span>
+    <div class="app-footer-contact">
+      <span>Need help?</span>
+      <a href="https://t.me/AbayBetbot" target="_blank" rel="noopener noreferrer">
+        Telegram support · @AbayBetbot
+      </a>
+    </div>
+  </footer>
+
+  <!-- Green Sticky Slip Bar (Screenshot 1) -->
+  <section id="slip-bar" class="slip-bar">
+    <button id="slip-open" class="slip-summary">
+      <span id="slip-count" class="slip-count">0</span>
+      <span><strong>ODDS <span id="slip-odds-val">0.00</span></strong><small id="slip-summary-text">Select
+          odds</small></span>
+    </button>
+    <button id="slip-bar-open" class="slip-open-button">NET PAY <strong id="slip-net-pay">0.00</strong></button>
+  </section>
+
+  <!-- Bottom Navigation Bar (Screenshot 1) -->
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button class="bottom-link active" data-tab="sports"><span>⚽</span>Sports</button>
+    <button class="bottom-link" data-tab="mybets"><span>🕒</span>Bet History</button>
+    <button class="bottom-link slip-nav" data-tab="slip"><span>🧾<i id="slip-badge"
+          class="nav-badge hidden">0</i></span>Slip</button>
+    <button class="bottom-link" data-tab="games"><span>🎮</span>Games</button>
+    <button class="bottom-link" data-tab="profile"><span>👤</span>Profile</button>
+    <button class="bottom-link hidden" data-tab="admin" id="admin-tab"><span>🛡</span>Admin</button>
+  </nav>
+
+  <button id="help-button" class="help-button" aria-label="Help">?</button>
+
+  <!-- Drawers Backdrop -->
+  <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
+
+  <!-- Profile Drawer -->
+  <aside id="profile-drawer" class="side-drawer hidden" aria-label="Profile menu">
+    <div class="drawer-header">
+      <span class="drawer-brand"><img src="abaybet-logo.jpg" width="24" height="24" style="width:24px;height:24px;object-fit:cover;border-radius:6px;flex-shrink:0;" class="brand-logo-img sm" alt="AbayBet" /> Abay<b
+          class="brand-gold">Bet</b></span>
+      <button class="drawer-back" data-close-drawer aria-label="Close menu">←</button>
+    </div>
+    <div class="drawer-actions">
+      <button class="drawer-deposit" data-open-wallet>♧ <span>Deposit</span></button>
+      <button class="drawer-withdraw" data-withdraw>♙ <span>Withdraw</span></button>
+    </div>
+    <button class="drawer-account" data-menu-action="myprofile">
+      <span class="account-avatar">👤</span>
+      <span><strong id="drawer-name">Player</strong><small id="drawer-telegram">Telegram account</small></span>
+      <b>›</b>
+    </button>
+    <nav class="drawer-menu">
+      <button data-menu-action="myprofile"><span>👤</span>My Profile<b>›</b></button>
+      <button data-menu-action="wallet"><span>💳</span>Wallet<b>›</b></button>
+      <button data-menu-action="transactions"><span>⇄</span>Transactions<b>›</b></button>
+      <button data-menu-action="bethistory"><span>🕒</span>Bet History<b>›</b></button>
+      <button data-menu-action="affiliate"><span>👥</span>Affiliate<b>›</b></button>
+      <button data-menu-action="promotions"><span>🎁</span>Promotions<b>›</b></button>
+      <button class="drawer-logout" data-menu-action="logout"><span>⇥</span>Log Out</button>
+    </nav>
+  </aside>
+
+  <!-- Sports & Leagues Drawer (Screenshot 2) -->
+  <aside id="sports-drawer" class="side-drawer sports-drawer hidden" aria-label="Sports and leagues">
+    <div class="drawer-header">
+      <span class="drawer-brand"><img src="abaybet-logo.jpg" width="24" height="24" style="width:24px;height:24px;object-fit:cover;border-radius:6px;flex-shrink:0;" class="brand-logo-img sm" alt="AbayBet" /> Abay<b
+          class="brand-gold">Bet</b></span>
+      <button class="drawer-back" data-close-drawer aria-label="Close sports menu">←</button>
+    </div>
+    <div class="drawer-shortcuts">
+      <button id="drawer-live-button" class="drawer-pill-btn">📈 <span>Live</span></button>
+      <button id="upcoming-button" class="drawer-pill-btn">🕒 <span>Upcoming</span></button>
+    </div>
+    <div class="drawer-section-hdr" id="top-matches-button">
+      <span>🔥 <strong>Top Leagues</strong></span>
+      <span class="drawer-count-pill" id="top-leagues-count">5</span>
+    </div>
+    <div id="drawer-leagues" class="drawer-leagues"></div>
+    <div id="drawer-sports" class="drawer-sports"></div>
+  </aside>
+
+  <!-- HuluSport Deposit / Withdraw / Wallet Sheet (Screenshot 3) -->
+  <div id="wallet-modal" class="modal wallet-modal hidden">
+    <section class="wallet-sheet hulu-sheet" role="dialog" aria-modal="true" aria-labelledby="wallet-title">
+      <div class="sheet-handle"></div>
+      <header class="wallet-sheet-header">
+        <div class="wallet-mode-tabs">
+          <button type="button" id="tab-deposit" class="wmode-tab active">Deposit</button>
+          <button type="button" id="tab-withdraw" class="wmode-tab">Withdraw</button>
+          <button type="button" id="tab-wallet-overview" class="wmode-tab">Wallet</button>
+        </div>
+        <button id="wallet-close" class="round-button" aria-label="Close wallet">×</button>
+      </header>
+
+      <div class="hulu-balance-bar">
+        <div>
+          <small class="hulu-bal-label">AVAILABLE BALANCE</small>
+          <div class="hulu-bal-val"><span id="wallet-currency">ETB</span> <strong id="wallet-balance">—</strong></div>
+        </div>
+        <button type="button" id="wallet-go-btn" class="hulu-goto-wallet">💳 Go to Wallet</button>
+      </div>
+
+      <!-- Deposit View (Screenshot 3) -->
+      <form id="deposit-form" class="hulu-pay-card">
+        <div class="hulu-pay-head">
+          <span class="hulu-green-cap">ONLINE PAYMENTS</span>
+          <span class="hulu-wallet-tag">💳 Wallet</span>
+        </div>
+        <div class="hulu-bank-sub">BANK</div>
+        <div class="hulu-provider-grid hulu-provider-two" id="deposit-methods">
+          <button type="button" class="provider-card active" data-method="TELEBIRR" data-gateway="TELEBIRR">
+            <span class="gw-badge gw-chapa">FAST</span>
+            <div class="prov-logo prov-telebirr">t</div>
+            <span class="prov-name">Telebirr</span>
+          </button>
+          <button type="button" class="provider-card" data-method="CBE_BIRR" data-gateway="CBE">
+            <span class="gw-badge gw-beqelal">BANK</span>
+            <div class="prov-logo prov-cbe">CBE</div>
+            <span class="prov-name">CBE / CBE Birr</span>
+          </button>
+        </div>
+
+        <div class="hulu-payto" id="deposit-payto">
+          <div class="payto-head">
+            <span class="payto-label">PAY TO · MERCHANT ID</span>
+            <button type="button" class="payto-copy" id="deposit-copy">Copy</button>
+          </div>
+          <div class="payto-account">
+            <strong id="deposit-merchant-id">—</strong>
+            <small id="deposit-merchant-name"></small>
+          </div>
+          <small class="hulu-hint" id="deposit-merchant-hint">Send the amount to this number, then paste the confirmation below.</small>
+        </div>
+
+        <label class="hulu-field-label" for="deposit-amount">AMOUNT</label>
+        <div class="hulu-input-box"><span>ETB</span><input id="deposit-amount" type="number" min="20" max="25000"
+            step="1" placeholder="0" required /></div>
+        <small class="hulu-hint">Min 20 · Max 25000 ETB</small>
+        <div class="quick-stakes" id="deposit-quick-amounts">
+          <button type="button" data-amount="50">50</button>
+          <button type="button" data-amount="100">100</button>
+          <button type="button" data-amount="250">250</button>
+          <button type="button" data-amount="500">500</button>
+          <button type="button" data-amount="1000">1000</button>
+        </div>
+
+        <label class="hulu-field-label" for="deposit-phone">PAYING FROM (FROM PROFILE)</label>
+        <div class="hulu-input-box"><input id="deposit-phone" type="tel" value="251914055464"
+            placeholder="2519... or CBE Account" required /></div>
+        <label class="hulu-field-label" for="deposit-ref">TRANSACTION REFERENCE OR RECEIPT LINK</label>
+        <div class="hulu-input-box"><input id="deposit-ref" type="text" maxlength="200"
+            placeholder="Telebirr number, or paste the receipt link" required /></div>
+        <small class="hulu-hint">Checked with the bank and credited instantly when confirmed.</small>
+        <p id="deposit-error" class="error hidden"></p>
+        <button type="submit" class="hulu-submit-btn">Deposit</button>
+      </form>
+
+      <!-- Withdraw View (Screenshot 3 style) -->
+      <form id="withdraw-form" class="hulu-pay-card hidden">
+        <div class="hulu-pay-head">
+          <span class="hulu-green-cap">WITHDRAW TO BANK / WALLET</span>
+          <span class="hulu-wallet-tag">💳 Instant</span>
+        </div>
+        <div class="hulu-bank-sub">SELECT DESTINATION</div>
+        <div class="hulu-provider-grid hulu-provider-two" id="withdraw-methods">
+          <button type="button" class="provider-card active" data-method="TELEBIRR">
+            <span class="gw-badge gw-chapa">FAST</span>
+            <div class="prov-logo prov-telebirr">t</div>
+            <span class="prov-name">Telebirr</span>
+          </button>
+          <button type="button" class="provider-card" data-method="CBE_BIRR">
+            <span class="gw-badge gw-beqelal">BANK</span>
+            <div class="prov-logo prov-cbe">CBE</div>
+            <span class="prov-name">CBE / CBE Birr</span>
+          </button>
+        </div>
+
+        <label class="hulu-field-label" for="withdraw-amount">WITHDRAW AMOUNT</label>
+        <div class="hulu-input-box"><span>ETB</span><input id="withdraw-amount" type="number" min="20" step="1"
+            placeholder="0" required /></div>
+        <small class="hulu-hint">Min 20 · Max 25000 ETB</small>
+        <div class="quick-stakes" id="withdraw-quick-amounts">
+          <button type="button" data-amount="50">50</button>
+          <button type="button" data-amount="100">100</button>
+          <button type="button" data-amount="250">250</button>
+          <button type="button" data-amount="500">500</button>
+          <button type="button" data-amount="1000">1000</button>
+        </div>
+
+        <label class="hulu-field-label" for="withdraw-phone">RECEIVING ACCOUNT / PHONE</label>
+        <div class="hulu-input-box"><input id="withdraw-phone" type="tel" value="251914055464"
+            placeholder="2519... or CBE 1000..." required /></div>
+        <p id="withdraw-error" class="error hidden"></p>
+        <button type="submit" class="hulu-submit-btn">Withdraw</button>
+      </form>
+
+      <!-- Wallet Overview -->
+      <div id="wallet-overview-panel" class="wallet-overview hidden">
+        <div class="wallet-actions">
+          <button id="wallet-deposit-button" type="button" class="wallet-deposit">♧ <span>Deposit</span></button>
+          <button id="wallet-withdraw-button" type="button" class="wallet-withdraw">♙ <span>Withdraw</span></button>
+        </div>
+        <div class="wallet-section-heading"><strong>BALANCES</strong><button id="wallet-see-all" type="button">See all
+            ›</button></div>
+        <div class="balance-list">
+          <div><span class="balance-icon">♧</span><span><b>Deposit</b><small>Approved balance</small></span><strong
+              id="wallet-deposits">0.00</strong><small class="balance-currency">ETB</small></div>
+          <div><span class="balance-icon winnings">🏆</span><span><b>Winnings</b><small>Settled bet
+                returns</small></span><strong id="wallet-winnings">0.00</strong><small
+              class="balance-currency">ETB</small></div>
+          <div><span class="balance-icon bonus">🎁</span><span><b>Bonuses</b><small>Cashback &amp;
+                promos</small></span><strong id="wallet-bonuses">0.00</strong><small
+              class="balance-currency">ETB</small></div>
+        </div>
+        <div id="wallet-requests" class="wallet-requests"></div>
+        <button id="wallet-transactions" type="button" class="wallet-transaction-link">
+          <span class="balance-icon">↻</span><span><b>Transaction History</b><small>View deposits, withdrawals and
+              bets</small></span><strong>›</strong>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Full-page bet slip -->
+  <div id="slip" class="modal slip-modal hidden">
+    <section class="slip-page" role="dialog" aria-modal="true" aria-labelledby="slip-title">
+      <h2 id="slip-title" class="sr-only">Bet slip</h2>
+      <header class="slip-toolbar">
+        <button id="slip-close" class="slip-back" type="button">
+          <span aria-hidden="true">←</span><span id="slip-close-text">Close</span>
+        </button>
+        <button id="slip-clear" class="slip-clear" type="button" aria-label="Clear all picks from this slip">
+          <span aria-hidden="true">⌫</span><span id="slip-clear-text">CLEAR ALL</span>
+        </button>
+      </header>
+
+      <nav id="slip-tabs" class="slip-tabs" role="tablist" aria-label="Bet slips"></nav>
+      <div id="slip-body" class="slip-picks-list"></div>
+
+      <section class="slip-wager" aria-label="Stake and payout">
+        <label class="slip-stake-label" for="slip-stake">
+          <span id="slip-stake-label">Stake · ETB</span>
+          <input id="slip-stake" type="number" min="10" max="5000" step="1" value="20" inputmode="numeric" />
+        </label>
+        <div class="slip-presets" id="quick-stakes" aria-label="Stake presets">
+          <button type="button" data-stake="20">20</button>
+          <button type="button" data-stake="50">50</button>
+          <button type="button" data-stake="100">100</button>
+          <button type="button" data-stake="500">500</button>
+        </div>
+        <small id="slip-stake-limits" class="slip-stake-limits">Min 10 · Max 5,000 ETB</small>
+
+        <div class="slip-payout-summary">
+          <div><span id="slip-total-label">Total Odd</span><strong id="slip-total-odds">0.00</strong></div>
+          <div><span id="slip-return-label">Net Pay</span><strong id="slip-potential-return">0.00 ETB</strong></div>
+        </div>
+        <details class="slip-tax-info">
+          <summary id="slip-tax-label">Tax info</summary>
+          <p id="slip-tax-copy">Potential return is an estimate based on the selected odds and stake. Final returns follow the applicable account rules.</p>
+        </details>
+        <label class="slip-odds-toggle">
+          <input id="slip-accept-odds" type="checkbox" />
+          <span class="slip-toggle-track" aria-hidden="true"></span>
+          <span id="slip-accept-odds-label">Accept odds changes</span>
+          <span class="slip-odds-help" title="When enabled, current odds are used if they move before confirmation." aria-label="Accepting odds changes uses current odds at confirmation">i</span>
+        </label>
+      </section>
+
+      <button id="slip-remove-closed" class="slip-remove-closed hidden" type="button">
+        <span aria-hidden="true">◷</span><span id="slip-remove-closed-label">REMOVE CLOSED</span>
+      </button>
+      <p id="slip-error" class="error hidden"></p>
+      <footer class="slip-actions">
+        <button id="slip-share" type="button" class="slip-share">Share Code</button>
+        <button id="slip-confirm" type="button" class="slip-confirm">Confirm Bet</button>
+      </footer>
+    </section>
+  </div>
+
+  <div id="notice-modal" class="modal hidden">
+    <div class="modal-card notice-card">
+      <div class="modal-heading">
+        <h3 id="notice-title">Notice</h3>
+        <button id="notice-close" class="icon-button" aria-label="Close">×</button>
+      </div>
+      <p id="notice-body"></p>
+      <button id="notice-ok" class="btn primary">Got it</button>
+    </div>
+  </div>
+
+  <script src="app.js?v=abay28"></script>
+</body>
+
+</html>

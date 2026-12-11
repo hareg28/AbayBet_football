@@ -1,0 +1,23 @@
+# Secrets & local state
+.env
+*.log
+.dev_registered_users.json
+.dev_registered_users.tmp
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.deps/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+pip_install.log
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
