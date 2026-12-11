@@ -582,13 +582,14 @@ def create_app() -> FastAPI:
             ("TELEBIRR", "Telebirr"),
             ("CBE_BIRR", "CBE / CBE Birr"),
         ):
+            account, name = settings.receiver_for(method)
             methods.append(
                 {
                     "method": method,
                     "label": label,
-                    "account": "",
-                    "name": "",
-                    "configured": False,
+                    "account": account,
+                    "name": name,
+                    "configured": bool(account),
                 }
             )
         return {

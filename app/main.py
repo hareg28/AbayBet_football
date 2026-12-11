@@ -9,6 +9,7 @@ Boots a single asyncio process that runs:
 from __future__ import annotations
 
 import asyncio
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -114,12 +115,28 @@ async def lifespan(app: FastAPI):
 
     polling_task: asyncio.Task | None = None
     if settings.use_webhook:
-        await bot.set_webhook(
-            settings.webhook_url(),
-            secret_token=settings.webhook_secret or None,
-            drop_pending_updates=True,
-        )
-        log.info("webhook set to %s", settings.webhook_url())
+        try:
+            await bot.set_webhook(
+                settings.webhook_url(),
+                secret_token=settings.webhook_secret or None,
+                drop_pending_updates=True,
+            )
+            log.info("webhook set to %s", settings.webhook_url())
+        except Exception:  # noqa: BLE001 - a registration failure must not kill the web server
+            log.exception(
+                "failed to register webhook at %s — falling back to long polling",
+                settings.webhook_url(),
+            )
+            # getUpdates refuses to run while a webhook is still registered, so
+            # clear any previously-set webhook first. This also recovers from a
+            # stale/incorrect webhook URL left by an earlier deployment.
+            try:
+                await bot.delete_webhook(drop_pending_updates=False)
+            except Exception:  # noqa: BLE001 - best effort; polling will surface the real error
+                log.warning("could not clear the existing webhook", exc_info=True)
+            polling_task = asyncio.create_task(
+                dp.start_polling(bot, handle_signals=False), name="polling"
+            )
     else:
         log.info("WEBHOOK_BASE_URL not set — falling back to long polling")
         polling_task = asyncio.create_task(
@@ -131,11 +148,11 @@ async def lifespan(app: FastAPI):
     finally:
         log.info("shutting down")
         scheduler.shutdown(wait=False)
-        if settings.use_webhook:
-            await bot.delete_webhook(drop_pending_updates=False)
-        elif polling_task is not None:
+        if polling_task is not None:
             await dp.stop_polling()
             polling_task.cancel()
+        elif settings.use_webhook:
+            await bot.delete_webhook(drop_pending_updates=False)
         notifier_task.cancel()
         await bot.session.close()
         await storage.close()
@@ -189,7 +206,10 @@ app = create_app()
 
 
 def main() -> None:
-    uvicorn.run(app, host="0.0.0.0", port=8000, log_level=settings.log_level.lower())
+    # Render (and most PaaS) inject the port to bind via $PORT; default to 8000
+    # for local/docker-compose runs.
+    port = int(os.getenv("PORT", "8000"))
+    uvicorn.run(app, host="0.0.0.0", port=port, log_level=settings.log_level.lower())
 
 
 if __name__ == "__main__":

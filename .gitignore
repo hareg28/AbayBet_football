@@ -21,3 +21,5 @@ pip_install.log
 .DS_Store
 .idea/
 .vscode/
+
+.trae-html-share-packages/
