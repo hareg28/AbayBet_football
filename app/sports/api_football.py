@@ -8,7 +8,7 @@ labels are matched loosely because providers rename markets over time.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 import httpx
@@ -25,6 +25,12 @@ _VOID = {"PST", "CANC", "ABD", "AWD", "WO", "SUSP", "INT"}
 
 class ApiFootballResponseError(RuntimeError):
     """API-Football returned an application-level error in an HTTP 200 body."""
+
+
+def _days(now: datetime, cutoff: datetime) -> list[date]:
+    """Every UTC calendar day touched by ``[now, cutoff]``."""
+    first, last = now.date(), cutoff.date()
+    return [first + timedelta(days=offset) for offset in range((last - first).days + 1)]
 
 
 def _map_status(short: str) -> str:
@@ -67,36 +73,46 @@ class ApiFootballProvider:
     async def upcoming_fixtures(self, within_hours: int = 72) -> list[FixtureDTO]:
         now = datetime.now(timezone.utc)
         cutoff = now + timedelta(hours=within_hours)
-        # API-Football supports `next` as a direct upcoming-fixture filter.
-        # It avoids the provider's current validation errors for `from`/`to`/
-        # `timezone` on broad fixture queries; apply the requested time window
-        # locally after parsing the returned kickoff timestamps.
-        data = await self._get("/fixtures", {"next": 99})
+        # Sweep one request per UTC day instead of using `next`, which is a
+        # paid-only parameter. Free plans only expose a narrow window ending
+        # today, so the days they reject are skipped rather than failing the
+        # whole sync; a paid plan simply returns every day in the window.
         out: list[FixtureDTO] = []
-        for item in data.get("response", []):
-            fixture, league, teams = item["fixture"], item["league"], item["teams"]
-            kickoff_at = datetime.fromisoformat(
-                fixture["date"].replace("Z", "+00:00")
-            ).astimezone(timezone.utc)
-            if not now <= kickoff_at <= cutoff:
+        seen: set[str] = set()
+        for day in _days(now, cutoff):
+            try:
+                data = await self._get("/fixtures", {"date": day.isoformat()})
+            except ApiFootballResponseError as exc:
+                log.warning("API-Football skipped %s: %s", day, exc)
                 continue
-            country_name = league.get("country") or ""
-            league_name = league.get("name", "Unknown")
-            full_league = (
-                f"{country_name} - {league_name}"
-                if country_name and country_name.lower() not in league_name.lower()
-                and country_name not in {"World", "Europe", "Africa"}
-                else league_name
-            )
-            out.append(
-                FixtureDTO(
-                    external_fixture_id=str(fixture["id"]),
-                    league=full_league,
-                    home_team=teams["home"]["name"],
-                    away_team=teams["away"]["name"],
-                    kickoff_at=kickoff_at,
+            for item in data.get("response", []):
+                fixture, league, teams = item["fixture"], item["league"], item["teams"]
+                kickoff_at = datetime.fromisoformat(
+                    fixture["date"].replace("Z", "+00:00")
+                ).astimezone(timezone.utc)
+                if not now <= kickoff_at <= cutoff:
+                    continue
+                external_id = str(fixture["id"])
+                if external_id in seen:
+                    continue
+                seen.add(external_id)
+                country_name = league.get("country") or ""
+                league_name = league.get("name", "Unknown")
+                full_league = (
+                    f"{country_name} - {league_name}"
+                    if country_name and country_name.lower() not in league_name.lower()
+                    and country_name not in {"World", "Europe", "Africa"}
+                    else league_name
                 )
-            )
+                out.append(
+                    FixtureDTO(
+                        external_fixture_id=external_id,
+                        league=full_league,
+                        home_team=teams["home"]["name"],
+                        away_team=teams["away"]["name"],
+                        kickoff_at=kickoff_at,
+                    )
+                )
         return out
 
     async def odds_for(self, fixture: FixtureDTO) -> list[MarketQuote]:

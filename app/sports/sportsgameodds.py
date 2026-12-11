@@ -10,6 +10,10 @@ base defaults to ``https://api.sportsgameodds.com/v2``. Setting ``ODDS_API_KEY``
 pulls odds from this feed while another provider supplies the fixtures; setting
 ``SPORTS_PROVIDER=sportsgameodds`` uses it for fixtures, odds and live scores.
 
+Entry subscription tiers reject sport-wide queries and demand a ``leagueID``, so
+the provider first reads ``/leagues`` for the leagues the key unlocks and then
+sweeps those, skipping any the tier refuses.
+
 Because a fixture's ``external_fixture_id`` is only an event identifier when
 this feed also supplied the fixtures, ``match_by_name`` switches ``odds_for`` to
 locate the matching event by kickoff window and team names instead.
@@ -35,6 +39,9 @@ _OVER_UNDER = {"over": "OVER", "under": "UNDER"}
 _YES_NO = {"yes": "YES", "no": "NO"}
 # Minimum team-name similarity for a name-based event match to be trusted.
 _MATCH_THRESHOLD = 0.6
+# Minimum league-name similarity for a fixture's league to be matched against
+# one of the leagues the key unlocks.
+_LEAGUE_THRESHOLD = 0.6
 
 
 class SportsGameOddsResponseError(RuntimeError):
@@ -174,6 +181,7 @@ class SportsGameOddsProvider:
     ) -> None:
         self._base = (base_url or settings.odds_api_base_url).rstrip("/")
         self._match_by_name = match_by_name
+        self._league_cache: list[dict] | None = None
         self._client = httpx.AsyncClient(
             base_url=self._base,
             headers={"x-api-key": key or settings.odds_api_key},
@@ -185,44 +193,71 @@ class SportsGameOddsProvider:
 
     async def _get(self, path: str, params: dict | None = None) -> list[dict]:
         resp = await self._client.get(path, params=params or {})
-        resp.raise_for_status()
-        body = resp.json()
+        try:
+            body = resp.json()
+        except ValueError:
+            resp.raise_for_status()
+            raise
+        # Subscription-tier rejections arrive as 4xx bodies that still carry the
+        # explanatory text, so read the body before falling back to the status.
         if not body.get("success", False):
             raise SportsGameOddsResponseError(
-                str(body.get("error") or "SportsGameOdds returned an error.")
+                str(body.get("error") or f"SportsGameOdds returned HTTP {resp.status_code}.")
             )
+        resp.raise_for_status()
         return body.get("data") or []
+
+    async def _leagues(self) -> list[dict]:
+        """The SOCCER leagues this key may query (free tiers unlock a subset)."""
+        if self._league_cache is None:
+            self._league_cache = await self._get("/leagues", {"sportID": "SOCCER"})
+        return self._league_cache
 
     async def upcoming_fixtures(self, within_hours: int = 72) -> list[FixtureDTO]:
         now = datetime.now(timezone.utc)
         cutoff = now + timedelta(hours=within_hours)
-        events = await self._get(
-            "/events",
-            {
-                "sportID": "SOCCER",
-                "oddsAvailable": "true",
-                "startsAfter": _iso(now),
-                "startsBefore": _iso(cutoff),
-                "limit": 100,
-            },
-        )
+        # Every query needs a `leagueID` at the entry tiers, so sweep the
+        # leagues this key unlocks and skip the ones the tier rejects.
         out: list[FixtureDTO] = []
-        for event in events:
-            kickoff = _kickoff(event)
-            home, away = _team_name(event, "home"), _team_name(event, "away")
-            if kickoff is None or not home or not away:
+        seen: set[str] = set()
+        for league in await self._leagues():
+            league_id = league.get("leagueID")
+            if not league_id:
                 continue
-            if not now <= kickoff <= cutoff:
-                continue
-            out.append(
-                FixtureDTO(
-                    external_fixture_id=str(event["eventID"]),
-                    league=str(event.get("leagueID") or "Soccer"),
-                    home_team=home,
-                    away_team=away,
-                    kickoff_at=kickoff,
+            try:
+                events = await self._get(
+                    "/events",
+                    {
+                        "leagueID": league_id,
+                        "oddsAvailable": "true",
+                        "startsAfter": _iso(now),
+                        "startsBefore": _iso(cutoff),
+                        "limit": 100,
+                    },
                 )
-            )
+            except SportsGameOddsResponseError as exc:
+                log.warning("SportsGameOdds skipped %s: %s", league_id, exc)
+                continue
+            for event in events:
+                kickoff = _kickoff(event)
+                home, away = _team_name(event, "home"), _team_name(event, "away")
+                if kickoff is None or not home or not away:
+                    continue
+                if not now <= kickoff <= cutoff:
+                    continue
+                external_id = str(event["eventID"])
+                if external_id in seen:
+                    continue
+                seen.add(external_id)
+                out.append(
+                    FixtureDTO(
+                        external_fixture_id=external_id,
+                        league=str(event.get("leagueID") or "Soccer"),
+                        home_team=home,
+                        away_team=away,
+                        kickoff_at=kickoff,
+                    )
+                )
         return out
 
     async def odds_for(self, fixture: FixtureDTO) -> list[MarketQuote]:
@@ -239,26 +274,43 @@ class SportsGameOddsProvider:
         start = fixture.kickoff_at
         if start.tzinfo is None:
             start = start.replace(tzinfo=timezone.utc)
-        events = await self._get(
-            "/events",
-            {
-                "sportID": "SOCCER",
-                "oddsAvailable": "true",
-                "startsAfter": _iso(start - timedelta(hours=3)),
-                "startsBefore": _iso(start + timedelta(hours=3)),
-                "limit": 50,
-            },
-        )
+        # Only the leagues the key unlocks can be queried, and only those whose
+        # name matches the fixture's league are worth searching.
+        want_league = _normalise_name(fixture.league)
+        league_ids = [
+            league["leagueID"]
+            for league in await self._leagues()
+            if league.get("leagueID")
+            and _similarity(want_league, _normalise_name(str(league.get("name") or "")))
+            >= _LEAGUE_THRESHOLD
+        ]
+        if not league_ids:
+            return None
         want_home = _normalise_name(fixture.home_team)
         want_away = _normalise_name(fixture.away_team)
         best: dict | None = None
         best_score = 0.0
-        for event in events:
-            home = _normalise_name(_team_name(event, "home") or "")
-            away = _normalise_name(_team_name(event, "away") or "")
-            score = min(_similarity(want_home, home), _similarity(want_away, away))
-            if score > best_score:
-                best, best_score = event, score
+        for league_id in league_ids:
+            try:
+                events = await self._get(
+                    "/events",
+                    {
+                        "leagueID": league_id,
+                        "oddsAvailable": "true",
+                        "startsAfter": _iso(start - timedelta(hours=3)),
+                        "startsBefore": _iso(start + timedelta(hours=3)),
+                        "limit": 50,
+                    },
+                )
+            except SportsGameOddsResponseError as exc:
+                log.warning("SportsGameOdds skipped %s: %s", league_id, exc)
+                continue
+            for event in events:
+                home = _normalise_name(_team_name(event, "home") or "")
+                away = _normalise_name(_team_name(event, "away") or "")
+                score = min(_similarity(want_home, home), _similarity(want_away, away))
+                if score > best_score:
+                    best, best_score = event, score
         return best if best is not None and best_score >= _MATCH_THRESHOLD else None
 
     async def live_statuses(
