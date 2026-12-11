@@ -48,6 +48,14 @@
   color: #101B2D;
 }
 
+/* Keep the native <select> popup at the size we ask for instead of letting the
+   webview auto-inflate it (iOS/WKWebView font boosting and Android text
+   autosizing both blow the option labels up otherwise). */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 * { box-sizing: border-box; }
 
 body {
@@ -410,7 +418,7 @@ body { padding-bottom: 148px; }
   font-size: 12px;
   font-weight: 700;
 }
-.select-wrap option { background: var(--card); color: var(--text); }
+.select-wrap option { background: var(--card); color: var(--text); font-size: 12px; }
 .select-chevron { pointer-events: none; color: var(--muted); }
 .filter-row { align-items: center; justify-content: space-between; }
 .date-filters, .market-toggle { display: flex; align-items: center; gap: 3px; }
@@ -1394,7 +1402,7 @@ main { max-width: 860px; margin: 0 auto; }
 .odds-button { font-size: 12px; }
 .more-odds { font-size: 10px; }
 .filter-chip, .market-mode { font-size: 9px; }
-.select-wrap select { font-size: 11px; }
+.select-wrap select, .select-wrap option { font-size: 11px; }
 .btn { font-size: 13px; }
 .empty-state { font-size: 11px; }
 .games-tab { font-size: 10px; }

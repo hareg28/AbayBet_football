@@ -61,8 +61,12 @@ class Settings(BaseSettings):
     # server-side secret (prefix ``vk_live_``) and must never reach the browser.
     links_et_api_key: str = Field("", alias="LINKS_ET_API_KEY")
     links_et_base_url: str = Field("https://links.et", alias="LINKS_ET_BASE_URL")
-    # Milliseconds links.et may block before we fall back to admin review.
+    # Milliseconds links.et may block before it hands back a queued request id.
     links_et_wait_ms: int = Field(8000, alias="LINKS_ET_WAIT_MS")
+    # When links.et answers "still running", keep polling the queued request for
+    # this many seconds before parking the deposit for admin review. Only spent
+    # on an uncached receipt, which is exactly the slow case.
+    links_et_poll_seconds: float = Field(60.0, alias="LINKS_ET_POLL_SECONDS")
     # The accounts the money must have reached for a deposit to be
     # auto-credited (links.et ``expect`` -> ``receiverCheck``). One account per
     # provider: Telebirr and CBE (CBE Birr). Without an account, that provider's

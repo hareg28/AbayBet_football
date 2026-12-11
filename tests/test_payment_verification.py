@@ -30,6 +30,20 @@ class _FakeClient:
         return self._response
 
 
+class _PollingClient(_FakeClient):
+    """Returns a queued 202 from the submit, then resolved polls."""
+
+    def __init__(self, queued: dict, resolved: list[_FakeResponse]) -> None:
+        super().__init__(_FakeResponse(202, queued))
+        self._resolved = resolved
+        self.polls = 0
+
+    async def get(self, url: str, headers: object = None) -> _FakeResponse:
+        self.polls += 1
+        index = min(self.polls - 1, len(self._resolved) - 1)
+        return self._resolved[index]
+
+
 class PaymentVerificationTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self) -> None:
         self._orig = (
@@ -39,6 +53,8 @@ class PaymentVerificationTests(unittest.IsolatedAsyncioTestCase):
             settings.links_et_receiver_cbe_account,
             settings.links_et_receiver_cbe_name,
             settings.links_et_wait_ms,
+            settings.links_et_poll_seconds,
+            pv._POLL_INTERVAL_S,
         )
         settings.links_et_api_key = "vk_live_test"
         settings.links_et_receiver_telebirr_account = ""
@@ -46,6 +62,8 @@ class PaymentVerificationTests(unittest.IsolatedAsyncioTestCase):
         settings.links_et_receiver_cbe_account = ""
         settings.links_et_receiver_cbe_name = ""
         settings.links_et_wait_ms = 8000
+        settings.links_et_poll_seconds = 5.0
+        pv._POLL_INTERVAL_S = 0.01  # keep the polling tests instant
 
     def tearDown(self) -> None:
         (
@@ -55,6 +73,8 @@ class PaymentVerificationTests(unittest.IsolatedAsyncioTestCase):
             settings.links_et_receiver_cbe_account,
             settings.links_et_receiver_cbe_name,
             settings.links_et_wait_ms,
+            settings.links_et_poll_seconds,
+            pv._POLL_INTERVAL_S,
         ) = self._orig
 
     async def test_bare_reference_is_sent_as_reference(self) -> None:
@@ -181,6 +201,53 @@ class PaymentVerificationTests(unittest.IsolatedAsyncioTestCase):
             await pv.verify_deposit(value="ABCD1234EF", client=client)
         self.assertEqual(ctx.exception.code, "timeout")
         self.assertTrue(ctx.exception.retryable)
+
+    async def test_queued_202_is_polled_until_it_resolves(self) -> None:
+        client = _PollingClient(
+            {
+                "processingStatus": "queued",
+                "requestId": "abc",
+                "statusUrl": "https://links.et/api/verify/abc",
+            },
+            [
+                _FakeResponse(202, {"processingStatus": "queued"}),
+                _FakeResponse(200, {
+                    "ok": True,
+                    "receipt": {"source": "telebirr-html", "settledAmount": "100 Birr"},
+                    "amountCheck": {"match": True, "result": "exact", "paid": 100},
+                }),
+            ],
+        )
+        result = await pv.verify_deposit(
+            value="ABCD1234EF", expect_amount=Decimal("100"), client=client
+        )
+        self.assertTrue(result.ok)
+        self.assertTrue(result.amount_match)
+        self.assertEqual(client.polls, 2)
+
+    async def test_queued_202_without_status_url_still_parks(self) -> None:
+        client = _FakeClient(
+            _FakeResponse(202, {"processingStatus": "queued", "requestId": "abc"})
+        )
+        with self.assertRaises(pv.PaymentVerificationError):
+            await pv.verify_deposit(value="ABCD1234EF", client=client)
+
+    def test_credit_needs_an_exact_amount_not_a_receiver_verdict(self) -> None:
+        def check(receiver_match, amount_match):
+            return pv.auto_credit_block_reason(
+                pv.ReceiptVerification(
+                    ok=True, receiver_match=receiver_match, amount_match=amount_match,
+                    amount=Decimal("100"),
+                ),
+                verifier_configured=True,
+                receiver_account="629662",
+            )
+
+        self.assertIsNone(check(None, True))       # masked receiver: amount decides
+        self.assertIsNone(check(True, True))
+        self.assertIsNone(check(False, True))      # reported, not enforced
+        self.assertIsNotNone(check(True, False))   # wrong amount is a hard stop
+        self.assertIsNotNone(check(None, None))
 
     async def test_not_configured_raises(self) -> None:
         settings.links_et_api_key = ""

@@ -2451,8 +2451,10 @@ $("deposit-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const error = $("deposit-error");
   const submit = $("deposit-form").querySelector('button[type="submit"]');
+  const submitLabel = submit.textContent;
   error.classList.add("hidden");
   submit.disabled = true;
+  submit.textContent = "Verifying…";
   try {
     const reference = $("deposit-ref").value.trim();
     if (reference.length < 4) {
@@ -2477,6 +2479,7 @@ $("deposit-form").addEventListener("submit", async (event) => {
     error.classList.remove("hidden");
   } finally {
     submit.disabled = false;
+    submit.textContent = submitLabel;
   }
 });
 

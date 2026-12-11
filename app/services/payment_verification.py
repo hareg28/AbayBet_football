@@ -12,9 +12,11 @@ whether the amount is right (``receiverCheck`` / ``amountCheck``).
 """
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 import re
+import time
 
 import httpx
 
@@ -82,7 +84,14 @@ def auto_credit_block_reason(
     verifier_configured: bool,
     receiver_account: str,
 ) -> str | None:
-    """Require explicit verifier, receiver, and amount confirmation to credit."""
+    """Require a confirmed receipt and an exact amount to credit automatically.
+
+    The receiver check is *reported*, not enforced: Ethiopian receipts mostly
+    print the credited party as a masked number, so ``receiverCheck.match`` is
+    routinely ``null`` (or ``false`` against a merchant short code) even when the
+    payment really did reach us. The amount is the decider; the caller records
+    ``receiver_match`` and flags it to an admin.
+    """
     if not verifier_configured:
         return "links.et verification is not configured"
     if not receiver_account.strip():
@@ -90,8 +99,6 @@ def auto_credit_block_reason(
     if result is None or not result.ok:
         message = result.message if result is not None else None
         return f"receipt could not be confirmed ({message or 'no receipt match'})"
-    if result.receiver_match is not True:
-        return "receiver did not match the configured provider account"
     if result.amount_match is not True:
         shown = f"{result.amount} Birr" if result.amount is not None else "an unconfirmed amount"
         return f"amount did not match the receipt ({shown})"
@@ -206,6 +213,48 @@ def _error_from_response(response: httpx.Response) -> tuple[str, str]:
     return "verify_error", f"Verification service returned HTTP {response.status_code}."
 
 
+# links.et suggests 1.5–3 s between polls; faster buys nothing.
+_POLL_INTERVAL_S = 2.0
+
+
+def _queued_status_url(response: httpx.Response) -> str | None:
+    """The polling URL links.et attaches to a ``202`` (``None`` when absent)."""
+    try:
+        payload = response.json()
+    except ValueError:
+        return None
+    if not isinstance(payload, dict):
+        return None
+    for key in ("statusUrl", "pollUrl", "url"):
+        value = payload.get(key)
+        if isinstance(value, str) and value.startswith("http"):
+            return value
+    return None
+
+
+async def _poll_queued(
+    client: httpx.AsyncClient, submitted: httpx.Response, headers: dict[str, str]
+) -> httpx.Response:
+    """Follow a queued verification until it resolves or the budget runs out.
+
+    Returns the terminal response, or ``submitted`` (still a ``202``) when the
+    bank has not answered within ``LINKS_ET_POLL_SECONDS`` or a poll fails.
+    """
+    status_url = _queued_status_url(submitted)
+    if status_url is None:
+        return submitted
+    deadline = time.monotonic() + max(settings.links_et_poll_seconds, 0.0)
+    while time.monotonic() < deadline:
+        await asyncio.sleep(min(_POLL_INTERVAL_S, deadline - time.monotonic()))
+        try:
+            response = await client.get(status_url, headers=headers)
+        except httpx.RequestError:
+            return submitted
+        if response.status_code != 202:
+            return response
+    return submitted
+
+
 async def verify_deposit(
     *,
     value: str,
@@ -239,35 +288,43 @@ async def verify_deposit(
     if owns_client:
         client = httpx.AsyncClient(timeout=httpx.Timeout(settings.links_et_timeout))
     try:
-        response = await client.post(url, json=payload, headers=headers)
-    except httpx.RequestError as exc:
-        raise PaymentVerificationError(
-            f"Could not reach the verification service ({type(exc).__name__})."
-        ) from exc
+        try:
+            response = await client.post(url, json=payload, headers=headers)
+        except httpx.RequestError as exc:
+            raise PaymentVerificationError(
+                f"Could not reach the verification service ({type(exc).__name__})."
+            ) from exc
+
+        if response.status_code == 202:
+            # Still queued: links.et keeps working and hands back a URL to poll.
+            # Follow it, so a slow bank delays the credit instead of losing it.
+            response = await _poll_queued(client, response, headers)
+        if response.status_code == 202:
+            raise PaymentVerificationError(
+                "The bank is taking too long to answer.", code="timeout", retryable=True
+            )
+        if response.status_code >= 400:
+            code, message = _error_from_response(response)
+            raise PaymentVerificationError(
+                message, code=code, retryable=code in {"rate_limited"}
+            )
+
+        data = response.json()
+        if not isinstance(data, dict) or not data.get("ok"):
+            message = data.get("error") if isinstance(data, dict) else None
+            return ReceiptVerification(
+                ok=False,
+                message=str(message) if isinstance(message, str) and message else "The receipt could not be confirmed.",
+            )
+
+        return _parse_receipt(data, expect_amount)
     finally:
         if owns_client:
             await client.aclose()
 
-    if response.status_code == 202:
-        # Still queued: the bank is slow. Treat like a soft failure so the
-        # deposit is parked for an admin rather than credited blind.
-        raise PaymentVerificationError(
-            "The bank is taking too long to answer.", code="timeout", retryable=True
-        )
-    if response.status_code >= 400:
-        code, message = _error_from_response(response)
-        raise PaymentVerificationError(
-            message, code=code, retryable=code in {"rate_limited"}
-        )
 
-    data = response.json()
-    if not isinstance(data, dict) or not data.get("ok"):
-        message = data.get("error") if isinstance(data, dict) else None
-        return ReceiptVerification(
-            ok=False,
-            message=str(message) if isinstance(message, str) and message else "The receipt could not be confirmed.",
-        )
-
+def _parse_receipt(data: dict, expect_amount: Decimal | None) -> ReceiptVerification:
+    """Turn a successful links.et envelope into a :class:`ReceiptVerification`."""
     receipt = data.get("receipt") if isinstance(data.get("receipt"), dict) else {}
     receiver_check = data.get("receiverCheck") if isinstance(data.get("receiverCheck"), dict) else {}
     amount_check = data.get("amountCheck") if isinstance(data.get("amountCheck"), dict) else {}

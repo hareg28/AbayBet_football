@@ -37,18 +37,20 @@ class AutomaticDepositCreditGateTests(unittest.TestCase):
         )
         self.assertIn("receipt could not be confirmed", reason)
 
-    def test_unconfirmed_receiver_match_blocks_auto_credit(self) -> None:
+    def test_amount_match_credits_without_a_receiver_verdict(self) -> None:
+        """A masked receipt number reads as ``null``; the amount is the decider."""
         result = ReceiptVerification(
             ok=True,
             receiver_match=None,
             amount_match=True,
         )
-        reason = auto_credit_block_reason(
-            result,
-            verifier_configured=True,
-            receiver_account="0911000000",
+        self.assertIsNone(
+            auto_credit_block_reason(
+                result,
+                verifier_configured=True,
+                receiver_account="0911000000",
+            )
         )
-        self.assertIn("receiver", reason)
 
     def test_unconfirmed_amount_match_blocks_auto_credit(self) -> None:
         result = ReceiptVerification(

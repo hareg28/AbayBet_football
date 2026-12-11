@@ -18,6 +18,7 @@ from app.db.repositories import matches as matches_repo
 from app.db.repositories import users as users_repo
 from app.services import betting, cache
 from app.services import markets as markets_service
+from app.services import monitoring
 from app.services import payment_verification
 from app.services import settlement
 from app.services.abaybet import (
@@ -365,6 +366,16 @@ async def _park_deposit_for_review(
             status.HTTP_409_CONFLICT,
             "A deposit with this reference is already awaiting review.",
         ) from exc
+
+    await monitoring.alert_admins(
+        "🟡 <b>Deposit awaiting review</b>\n"
+        f"Player: {user['id']} ({user.get('telegram_id')})\n"
+        f"Amount: {_money(amount)} {settings.currency_symbol}\n"
+        f"Method: {method.replace('_', ' ')}\n"
+        f"Reference: <code>{reference}</code>\n"
+        f"Reason: {reason}\n"
+        "Approve it under Admin → Wallet requests."
+    )
     return {
         "id": row["id"],
         "amount": _money(row["amount"]),
@@ -374,7 +385,8 @@ async def _park_deposit_for_review(
         "balance": None,
         "created_at": row["created_at"].isoformat(),
         "message": (
-            "Deposit received. It is being reviewed and will be credited once confirmed."
+            "Deposit received. Our team has been notified and will verify it — "
+            "you will get a Telegram message once it is credited."
         ),
     }
 
@@ -483,6 +495,9 @@ async def _auto_verify_deposit(
                         "payment_method": method,
                         "payment_ref": reference,
                         "verified_via": "AUTO",
+                        # Informational: a masked receipt number reads as null.
+                        "receiver_match": result.receiver_match,
+                        "receiver_account": result.receiver_account,
                     },
                 )
                 if entry_id is None:
@@ -505,6 +520,20 @@ async def _auto_verify_deposit(
             f"+{_money(amount)} {sym} credited.\n"
             f"Ref: <code>{reference}</code>\n"
             f"New balance: <b>{_money(new_balance)} {sym}</b>",
+        )
+
+    if result.receiver_match is not True:
+        # The amount matched exactly but the receipt could not confirm the money
+        # reached our account, so give an operator the chance to eyeball it.
+        await monitoring.alert_admins(
+            "🟠 <b>Deposit credited — receiver unconfirmed</b>\n"
+            f"Player: {user['id']} ({user.get('telegram_id')})\n"
+            f"Amount: {_money(amount)} {settings.currency_symbol}\n"
+            f"Method: {method.replace('_', ' ')}\n"
+            f"Reference: <code>{reference}</code>\n"
+            f"Receiver on receipt: {result.receiver_name or '—'} / "
+            f"{result.receiver_account or '—'}\n"
+            "The amount matched to the cent, so it was credited automatically."
         )
 
     return {
@@ -581,6 +610,14 @@ async def request_withdrawal(
                 idempotency_key=f"withdraw-req:{row['id']}",
                 meta={"payment_method": method, "account_ref": payload.account_ref},
             )
+    await monitoring.alert_admins(
+        "🟡 <b>Withdrawal request</b>\n"
+        f"Player: {user['id']} ({user.get('telegram_id')})\n"
+        f"Amount: {_money(amount)} {settings.currency_symbol}\n"
+        f"Method: {method.replace('_', ' ')}\n"
+        f"Pay to: <code>{payload.account_ref}</code>\n"
+        "Approve it under Admin → Wallet requests."
+    )
     return {
         "id": row["id"],
         "amount": _money(row["amount"]),
