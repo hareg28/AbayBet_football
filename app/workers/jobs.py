@@ -44,7 +44,8 @@ async def sync_fixtures(pool: asyncpg.Pool) -> int:
 
 async def sync_odds(pool: asyncpg.Pool) -> int:
     """Every 5–10 min: refresh pre-match odds for UPCOMING fixtures."""
-    provider = get_odds_provider()
+    provider = get_provider()
+    odds_provider = get_odds_provider()
     async with pool.acquire() as conn:
         rows = await conn.fetch(
             """
@@ -56,6 +57,8 @@ async def sync_odds(pool: asyncpg.Pool) -> int:
             """
         )
     updated = 0
+    odds_feed_quotes = 0
+    primary_feed_quotes = 0
     for row in rows:
         fixture = FixtureDTO(
             external_fixture_id=row["external_fixture_id"],
@@ -64,10 +67,29 @@ async def sync_odds(pool: asyncpg.Pool) -> int:
             away_team=row["away_team"],
             kickoff_at=row["kickoff_at"],
         )
-        quotes = await provider.odds_for(fixture)
+        try:
+            quotes = await odds_provider.odds_for(fixture)
+        except Exception as exc:  # noqa: BLE001 - try the fixture feed if possible
+            if odds_provider is provider:
+                raise
+            log.warning(
+                "odds feed failed for %s vs %s: %s",
+                fixture.home_team, fixture.away_team, exc,
+            )
+            quotes = []
+        if quotes:
+            odds_feed_quotes += len(quotes)
+        elif odds_provider is not provider:
+            # The odds feed may not cover a fixture's league. Try the fixture
+            # provider before leaving the match without prices.
+            quotes = await provider.odds_for(fixture)
+            primary_feed_quotes += len(quotes)
         if quotes:
             updated += await markets_service.sync_quotes(pool, row["id"], quotes)
-    log.info("odds sync: %d quotes across %d fixtures", updated, len(rows))
+    log.info(
+        "odds sync: %d quotes across %d fixtures (odds feed=%d, fixture feed=%d)",
+        updated, len(rows), odds_feed_quotes, primary_feed_quotes,
+    )
     return updated
 
 

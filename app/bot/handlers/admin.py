@@ -158,6 +158,7 @@ async def provider_status(message: Message) -> None:
     await message.answer(
         f"{icon} <b>Sports odds provider</b>\n"
         f"Provider: <b>{result['provider']}</b>\n"
+        f"Odds source: <b>{result.get('odds_source', result['provider'])}</b>\n"
         f"Status: <b>{result['status']}</b>\n"
         f"Fixtures found: <b>{result['fixtures']}</b>\n"
         f"Odds returned: <b>{result['odds_quotes']}</b>\n"

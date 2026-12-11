@@ -20,6 +20,7 @@ locate the matching event by kickoff window and team names instead.
 """
 from __future__ import annotations
 
+import ssl
 import statistics
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
@@ -186,6 +187,7 @@ class SportsGameOddsProvider:
             base_url=self._base,
             headers={"x-api-key": key or settings.odds_api_key},
             timeout=20.0,
+            verify=ssl.create_default_context(),
         )
 
     async def aclose(self) -> None:

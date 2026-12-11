@@ -8,6 +8,7 @@ labels are matched loosely because providers rename markets over time.
 """
 from __future__ import annotations
 
+import ssl
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
@@ -51,6 +52,10 @@ class ApiFootballProvider:
             base_url=self._base,
             headers={"x-apisports-key": self._key},
             timeout=20.0,
+            # Use the Windows/OpenSSL system certificate store. The bundled
+            # certifi bundle on some Windows Python installs misses locally
+            # trusted roots, causing valid API TLS certificates to fail.
+            verify=ssl.create_default_context(),
         )
 
     async def aclose(self) -> None:
@@ -83,6 +88,12 @@ class ApiFootballProvider:
             try:
                 data = await self._get("/fixtures", {"date": day.isoformat()})
             except ApiFootballResponseError as exc:
+                if "free plans do not have access to this date" in str(exc).lower():
+                    log.info(
+                        "API-Football plan does not allow fixture lookup beyond %s",
+                        day - timedelta(days=1),
+                    )
+                    break
                 log.warning("API-Football skipped %s: %s", day, exc)
                 continue
             for item in data.get("response", []):

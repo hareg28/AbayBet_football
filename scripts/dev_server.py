@@ -54,7 +54,7 @@ from app.services.abaybet import (  # noqa: E402
 )
 from app.services.provider_health import provider_health  # noqa: E402
 from app.config import settings  # noqa: E402
-from app.sports import get_provider  # noqa: E402
+from app.sports import get_odds_provider, get_provider  # noqa: E402
 from app.sports.mock_provider import MockProvider  # noqa: E402
 from app.sports.provider import FixtureDTO  # noqa: E402
 
@@ -171,7 +171,7 @@ store = Store()
 
 
 async def seed_store() -> None:
-    provider = get_provider() if settings.api_football_key else MockProvider()
+    provider = get_provider()
     try:
         fixtures = await provider.upcoming_fixtures(within_hours=72)
         if not fixtures:
@@ -183,8 +183,15 @@ async def seed_store() -> None:
         provider = MockProvider()
         fixtures = await provider.upcoming_fixtures(within_hours=96)
 
-    # Keep the whole offline feed in dev mode so every country has fixtures.
-    for fx in fixtures[:300]:
+    live_fixtures = not isinstance(provider, MockProvider)
+    odds_provider = get_odds_provider() if live_fixtures else provider
+    if live_fixtures:
+        print(f"[dev_server] live fixture provider: {settings.sports_provider}; odds provider: {settings.sports_provider if odds_provider is provider else 'sportsgameodds'}")
+    else:
+        print("[dev_server] displaying mock fixtures and mock odds")
+
+    # Keep dev sync bounded so one startup does not consume an API quota.
+    for fx in fixtures[:25]:
         mid = next(store._match_ids)
         store.matches[mid] = {
             "id": mid, "league": fx.league, "home_team": fx.home_team,
@@ -192,12 +199,21 @@ async def seed_store() -> None:
             "status": "UPCOMING", "home_goals": None, "away_goals": None,
         }
         try:
-            quotes = await provider.odds_for(fx)
-        except Exception:  # noqa: BLE001
+            quotes = await odds_provider.odds_for(fx)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[dev_server] odds request failed for {fx.home_team} vs {fx.away_team}: {exc}")
             quotes = []
-        if not quotes:
+        if not quotes and odds_provider is not provider:
+            try:
+                quotes = await provider.odds_for(fx)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[dev_server] fixture provider odds failed for {fx.home_team} vs {fx.away_team}: {exc}")
+        if not quotes and not live_fixtures:
             quotes = await MockProvider().odds_for(fx)
-        store.add_markets(mid, quotes)
+        if quotes:
+            store.add_markets(mid, quotes)
+        elif live_fixtures:
+            print(f"[dev_server] no live odds available for {fx.home_team} vs {fx.away_team}")
 
     now = datetime.now(timezone.utc)
     for league, home, away, hg, ag, mins in (
@@ -425,6 +441,7 @@ def _build_dev_bot():
         await message.answer(
             f"{icon} <b>Sports odds provider</b>\n"
             f"Provider: <b>{result['provider']}</b>\n"
+            f"Odds source: <b>{result.get('odds_source', result['provider'])}</b>\n"
             f"Status: <b>{result['status']}</b>\n"
             f"Fixtures found: <b>{result['fixtures']}</b>\n"
             f"Odds returned: <b>{result['odds_quotes']}</b>\n"

@@ -52,9 +52,15 @@ async def provider_health() -> dict[str, str | int | None]:
             checked_fixtures += 1
             quotes = await odds_provider.odds_for(fixture)
             checked_quotes += len(quotes)
+            source = provider_name if odds_provider is provider else "sportsgameodds"
+            if not quotes and odds_provider is not provider:
+                quotes = await provider.odds_for(fixture)
+                checked_quotes += len(quotes)
+                source = provider_name
             if quotes:
                 return {
                     "provider": provider_name,
+                    "odds_source": source,
                     "status": "ok" if is_live else "mock",
                     "fixtures": len(fixtures),
                     "odds_quotes": checked_quotes,
