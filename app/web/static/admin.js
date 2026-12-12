@@ -256,9 +256,12 @@
       ? '<div class="empty">' + esc(provider.error) + "</div>"
       : '<div class="grid">' +
         stat("Provider", provider.provider) +
-        stat("Status", provider.status, provider.status === "ok" ? "green" : "gold") +
+        stat("Status", provider.status,
+          provider.status === "ok" || provider.status === "fallback_ok" ? "green" : "gold") +
+        stat("Odds source", provider.odds_source || "not configured") +
         stat("Fixtures", provider.fixtures) +
-        stat("Odds quotes", provider.odds_quotes) +
+        stat("Odds quotes checked", provider.odds_quotes) +
+        stat("Fixtures checked", provider.fixtures_checked_for_odds || 0) +
         '</div><p class="muted" style="margin:12px 0 0">' + esc(provider.message || "") + "</p>";
     var receivers = (payment && payment.receivers) || {};
     function receiverLine(method, label) {

@@ -15,6 +15,8 @@ _KEYED_PROVIDERS = {
     "sportsgameodds": "odds_api_key",
 }
 
+_ODDS_SAMPLE_SIZE = 12
+
 
 async def provider_health() -> dict[str, str | int | None]:
     """Check the configured provider without exposing credentials.
@@ -57,9 +59,26 @@ async def provider_health() -> dict[str, str | int | None]:
                 ),
             }
 
+        if provider_name == "football_data" and not settings.odds_api_key:
+            return {
+                "provider": provider_name,
+                "fixture_source": fixture_source,
+                "odds_source": None,
+                "status": "no_odds_provider",
+                "fixtures": len(fixtures),
+                "odds_quotes": 0,
+                "fixtures_checked_for_odds": 0,
+                "message": (
+                    "football-data.org provides fixtures and scores, not bookmaker odds. "
+                    "Set ODDS_API_KEY for a supported odds feed to publish bettable matches."
+                ),
+            }
+
         checked_quotes = 0
         checked_fixtures = 0
-        for fixture in fixtures[:3]:
+        fixtures_with_odds = 0
+        last_odds_source = None
+        for fixture in fixtures[:_ODDS_SAMPLE_SIZE]:
             checked_fixtures += 1
             quotes = await odds_provider.odds_for(fixture)
             checked_quotes += len(quotes)
@@ -69,26 +88,31 @@ async def provider_health() -> dict[str, str | int | None]:
                 checked_quotes += len(quotes)
                 source = provider_name
             if quotes:
-                return {
-                    "provider": provider_name,
-                    "odds_source": source,
-                    "fixture_source": fixture_source,
-                    "status": (
-                        "fallback_ok"
-                        if fixture_source != provider_name
-                        else "ok" if is_live else "mock"
-                    ),
-                    "fixtures": len(fixtures),
-                    "odds_quotes": checked_quotes,
-                    "fixtures_checked_for_odds": checked_fixtures,
-                    "message": (
-                        "Primary fixture feed returned no events; the alternate fixture and odds feed is working."
-                        if fixture_source != provider_name
-                        else "Live fixture and odds requests succeeded."
-                        if is_live
-                        else "Mock fixtures and odds are active; live API is not being used."
-                    ),
-                }
+                fixtures_with_odds += 1
+                last_odds_source = source
+
+        if fixtures_with_odds:
+            return {
+                "provider": provider_name,
+                "odds_source": last_odds_source,
+                "fixture_source": fixture_source,
+                "status": (
+                    "fallback_ok"
+                    if fixture_source != provider_name
+                    else "ok" if is_live else "mock"
+                ),
+                "fixtures": len(fixtures),
+                "odds_quotes": checked_quotes,
+                "fixtures_checked_for_odds": checked_fixtures,
+                "fixtures_with_odds": fixtures_with_odds,
+                "message": (
+                    "Primary fixture feed returned no events; the alternate fixture and odds feed is working."
+                    if fixture_source != provider_name
+                    else f"Live odds found for {fixtures_with_odds} of {checked_fixtures} checked fixtures."
+                    if is_live
+                    else "Mock fixtures and odds are active; live API is not being used."
+                ),
+            }
 
         return {
             "provider": provider_name,
@@ -97,8 +121,9 @@ async def provider_health() -> dict[str, str | int | None]:
             "odds_quotes": checked_quotes,
             "fixtures_checked_for_odds": checked_fixtures,
             "message": (
-                "Fixture request succeeded, but no odds were published for the "
-                "first three fixtures checked."
+                f"Fixture request succeeded, but no odds were found for the "
+                f"{checked_fixtures} fixtures checked. The odds provider may not "
+                "cover these leagues or event names."
                 if is_live
                 else "Mock provider returned no odds for the fixtures checked."
             ),
