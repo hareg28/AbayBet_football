@@ -44,16 +44,50 @@ async def get_or_create(
     )
     row = await get_by_telegram_id(conn, telegram_id)
     assert row is not None
-    await ledger_repo.add_entry(
+    await ensure_starting_balance_ledger(conn, row, starting_balance)
+    return row
+
+
+async def ensure_starting_balance_ledger(
+    conn: asyncpg.Connection,
+    user: asyncpg.Record,
+    starting_balance: Decimal,
+) -> bool:
+    """Record a missing signup grant without changing the stored balance.
+
+    This repairs accounts created before signup grants were written to the
+    ledger. Only backfill when the balance gap is exactly the configured
+    starting grant; other discrepancies need separate investigation.
+    """
+    if starting_balance <= 0:
+        return False
+
+    user_id = user["id"]
+    idempotency_key = f"signup:{user_id}"
+    exists = await conn.fetchval(
+        "SELECT EXISTS (SELECT 1 FROM ledger_entries WHERE idempotency_key = $1)",
+        idempotency_key,
+    )
+    if exists:
+        return False
+
+    ledger_sum = await conn.fetchval(
+        "SELECT COALESCE(SUM(amount), 0) FROM ledger_entries WHERE user_id = $1",
+        user_id,
+    )
+    if user["balance"] - Decimal(ledger_sum or 0) != starting_balance:
+        return False
+
+    entry_id = await ledger_repo.add_entry(
         conn,
-        user_id=row["id"],
+        user_id=user_id,
         entry_type="ADMIN_ADJUST",
         amount=starting_balance,
         balance_after=starting_balance,
-        idempotency_key=f"signup:{row['id']}",
-        meta={"reason": "starting balance"},
+        idempotency_key=idempotency_key,
+        meta={"reason": "starting balance ledger backfill"},
     )
-    return row
+    return entry_id is not None
 
 
 async def get_by_id(conn: asyncpg.Connection, user_id: int) -> asyncpg.Record | None:

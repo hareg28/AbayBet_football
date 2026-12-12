@@ -19,6 +19,10 @@ from app.utils.logging import get_logger
 
 log = get_logger(__name__)
 
+# Suppress duplicate Telegram alerts for an unchanged discrepancy while the
+# periodic monitor continues checking it. A healthy result clears this state.
+_last_ledger_alert_fingerprint: tuple[tuple[int, str, str], ...] | None = None
+
 
 async def alert_admins(text: str) -> None:
     """Best-effort operational alert to every configured admin."""
@@ -40,14 +44,26 @@ async def check_ledger_reconciliation(pool: asyncpg.Pool) -> list[asyncpg.Record
 async def monitor_health(pool: asyncpg.Pool) -> int:
     """Reconcile balances and alert admins on any discrepancy. Returns the
     number of discrepant users (0 == healthy)."""
+    global _last_ledger_alert_fingerprint
     try:
         rows = await check_ledger_reconciliation(pool)
     except Exception:  # noqa: BLE001 - a monitoring failure must not crash the worker
         log.exception("ledger reconciliation check failed")
         return 0
     if not rows:
+        _last_ledger_alert_fingerprint = None
         return 0
     log.error("ledger reconciliation found %d discrepant user(s)", len(rows))
+    fingerprint = tuple(
+        sorted(
+            (int(row["id"]), str(row["balance"]), str(row["ledger_sum"]))
+            for row in rows
+        )
+    )
+    if fingerprint == _last_ledger_alert_fingerprint:
+        log.info("suppressing repeat alert for unchanged ledger discrepancy")
+        return len(rows)
+
     lines = ["🚨 <b>Ledger discrepancy detected</b>"]
     for row in rows[:20]:
         lines.append(
@@ -55,4 +71,5 @@ async def monitor_health(pool: asyncpg.Pool) -> int:
             f"balance {row['balance']} vs ledger {row['ledger_sum']}"
         )
     await alert_admins("\n".join(lines))
+    _last_ledger_alert_fingerprint = fingerprint
     return len(rows)
