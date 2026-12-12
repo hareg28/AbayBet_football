@@ -90,11 +90,11 @@ services:
 
       # --- Sports data feed ---
       - key: SPORTS_PROVIDER
-        value: api_football
-      - key: API_FOOTBALL_KEY
+        value: football_data
+      - key: FOOTBALL_DATA_TOKEN
         sync: false
-      - key: API_FOOTBALL_BASE_URL
-        value: https://v3.football.api-sports.io
+      - key: FOOTBALL_DATA_BASE_URL
+        value: https://api.football-data.org/v4
       - key: ODDS_API_KEY
         sync: false
       - key: ODDS_API_BASE_URL

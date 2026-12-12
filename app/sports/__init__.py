@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from app.config import settings
 from app.sports.api_football import ApiFootballProvider
+from app.sports.football_data import FootballDataProvider
 from app.sports.mock_provider import MockProvider
 from app.sports.provider import (
     FixtureDTO,
@@ -31,6 +32,8 @@ def get_provider() -> SportsProvider:
     if _provider is None:
         if settings.sports_provider == "api_football":
             _provider = ApiFootballProvider()
+        elif settings.sports_provider == "football_data":
+            _provider = FootballDataProvider()
         elif settings.sports_provider == "sportsgameodds":
             _provider = SportsGameOddsProvider()
         else:

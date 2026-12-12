@@ -106,6 +106,10 @@ class Settings(BaseSettings):
     api_football_base_url: str = Field(
         "https://v3.football.api-sports.io", alias="API_FOOTBALL_BASE_URL"
     )
+    football_data_token: str = Field("", alias="FOOTBALL_DATA_TOKEN")
+    football_data_base_url: str = Field(
+        "https://api.football-data.org/v4", alias="FOOTBALL_DATA_BASE_URL"
+    )
     # Separate odds feed (SportsGameOdds, https://sportsgameodds.com). While
     # ODDS_API_KEY is set, odds are pulled from this service even when another
     # provider supplies the fixtures; set SPORTS_PROVIDER=sportsgameodds to use

@@ -9,7 +9,11 @@ from app.sports.api_football import ApiFootballResponseError
 from app.sports.sportsgameodds import SportsGameOddsResponseError
 
 # Providers that call a real, keyed API (as opposed to the offline mock feed).
-_KEYED_PROVIDERS = {"api_football": "api_football_key", "sportsgameodds": "odds_api_key"}
+_KEYED_PROVIDERS = {
+    "api_football": "api_football_key",
+    "football_data": "football_data_token",
+    "sportsgameodds": "odds_api_key",
+}
 
 
 async def provider_health() -> dict[str, str | int | None]:
