@@ -95,6 +95,8 @@ async def sync_odds(pool: asyncpg.Pool) -> int:
     updated = 0
     odds_feed_quotes = 0
     primary_feed_quotes = 0
+    odds_feed_failed = False
+    primary_feed_failed = False
     for row in rows:
         fixture = FixtureDTO(
             external_fixture_id=row["external_fixture_id"],
@@ -103,23 +105,27 @@ async def sync_odds(pool: asyncpg.Pool) -> int:
             away_team=row["away_team"],
             kickoff_at=row["kickoff_at"],
         )
-        try:
-            quotes = await odds_provider.odds_for(fixture)
-        except Exception as exc:  # noqa: BLE001 - try the fixture feed if possible
-            if odds_provider is provider:
-                raise
-            log.warning(
-                "odds feed failed for %s vs %s: %s",
-                fixture.home_team, fixture.away_team, exc,
-            )
-            quotes = []
+        quotes = []
+        if not odds_feed_failed:
+            try:
+                quotes = await odds_provider.odds_for(fixture)
+            except Exception as exc:  # noqa: BLE001 - fall back to the fixture feed
+                odds_feed_failed = True
+                log.warning("odds provider failed; skipping it for this sync: %s", exc)
         if quotes:
             odds_feed_quotes += len(quotes)
-        elif odds_provider is not provider:
+        elif odds_provider is not provider and not primary_feed_failed:
             # The odds feed may not cover a fixture's league. Try the fixture
             # provider before leaving the match without prices.
-            quotes = await provider.odds_for(fixture)
-            primary_feed_quotes += len(quotes)
+            try:
+                quotes = await provider.odds_for(fixture)
+                primary_feed_quotes += len(quotes)
+            except Exception as exc:  # noqa: BLE001 - an unavailable feed isn't a worker crash
+                primary_feed_failed = True
+                log.warning(
+                    "fixture provider odds unavailable; skipping it for this sync: %s",
+                    exc,
+                )
         if quotes:
             updated += await markets_service.sync_quotes(pool, row["id"], quotes)
     log.info(
