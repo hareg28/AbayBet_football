@@ -1567,8 +1567,8 @@ async function loadAdminSection(host) {
       const target = r.account_ref || r.payment_ref || "—";
       const card = document.createElement("article");
       card.className = "bet-card";
-      card.innerHTML = `<div class="bet-card-title">#${esc(r.id)} · ${esc(r.first_name || r.username || r.telegram_id)}<span>${esc(r.amount)} ETB</span></div>
-        <div class="meta">${esc(r.payment_method || "—")} · ${esc(target)}</div>
+      card.innerHTML = `<div class="bet-card-title">#${esc(r.id)} · ${esc(r.first_name || r.username || r.phone_number || r.telegram_id)}<span>${esc(r.amount)} ETB</span></div>
+        <div class="meta">${esc(r.payment_method || "—")} · ${esc(target)}${r.phone_number ? ` · ${esc(r.phone_number)}` : ""}</div>
         <div class="meta">${esc(new Date(r.created_at).toLocaleString())}</div>
         <div class="admin-actions">
           <button type="button" class="btn primary" data-approve="${esc(r.id)}">Approve</button>

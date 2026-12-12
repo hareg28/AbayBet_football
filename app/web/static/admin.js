@@ -153,7 +153,7 @@
           var target = r.account_ref || r.payment_ref || "—";
           return "<tr><td>" + r.id + "</td>" +
             "<td>" + esc(r.first_name || r.username || "") +
-            '<div class="muted nowrap">' + esc(r.telegram_id) + "</div></td>" +
+            '<div class="muted nowrap">' + esc(r.phone_number || r.telegram_id) + "</div></td>" +
             '<td class="amount">' + esc(money(r.amount)) + "</td>" +
             "<td>" + esc(r.payment_method || "—") + "</td>" +
             '<td class="nowrap">' + esc(target) + "</td>" +

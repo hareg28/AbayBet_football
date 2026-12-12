@@ -23,6 +23,8 @@ WALLET = "wal"
 RULES = "rules"
 LEAGUES = "lg"       # lg                -> list football leagues
 LEAGUE = "lgm"       # lgm:<idx>:<page>  -> matches in one league
+# "wr" (wr:<request_id>:approve|reject) is reserved by
+# app.services.wallet_review for the admin wallet-request buttons.
 
 MARKET_TYPE_CODES = {"1X2": "1X2", "OVER_UNDER": "OU", "CORRECT_SCORE": "CS"}
 CODE_TO_MARKET_TYPE = {v: k for k, v in MARKET_TYPE_CODES.items()}

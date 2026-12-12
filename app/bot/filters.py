@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from aiogram.filters import BaseFilter
-from aiogram.types import Message
+from aiogram.types import CallbackQuery, Message
 
 from app.config import settings
 from app.db.pool import get_pool
@@ -23,5 +23,5 @@ async def is_admin(user_id: int | None) -> bool:
 
 
 class IsAdmin(BaseFilter):
-    async def __call__(self, message: Message) -> bool:
-        return await is_admin(message.from_user.id if message.from_user else None)
+    async def __call__(self, event: Message | CallbackQuery) -> bool:
+        return await is_admin(event.from_user.id if event.from_user else None)

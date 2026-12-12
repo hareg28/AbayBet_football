@@ -11,6 +11,7 @@ surfaced immediately instead of silently corrupting money.
 from __future__ import annotations
 
 import asyncpg
+from aiogram.types import InlineKeyboardMarkup
 
 from app.config import settings
 from app.db.repositories import ledger as ledger_repo
@@ -24,16 +25,19 @@ log = get_logger(__name__)
 _last_ledger_alert_fingerprint: tuple[tuple[int, str, str], ...] | None = None
 
 
-async def alert_admins(text: str) -> None:
+async def alert_admins(
+    text: str, reply_markup: InlineKeyboardMarkup | None = None
+) -> None:
     """Best-effort operational alert to every configured admin."""
     if not settings.admin_ids:
+        log.warning("admin alert has no recipients (ADMIN_IDS is empty): %s", text)
         return
     notifier = get_notifier()
     if notifier is None:
         log.warning("admin alert dropped (notifier not ready): %s", text)
         return
     for admin_id in settings.admin_ids:
-        await notifier.enqueue(admin_id, text)
+        await notifier.enqueue(admin_id, text, reply_markup)
 
 
 async def check_ledger_reconciliation(pool: asyncpg.Pool) -> list[asyncpg.Record]:

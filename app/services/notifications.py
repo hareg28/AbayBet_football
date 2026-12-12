@@ -11,6 +11,7 @@ import asyncio
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
+from aiogram.types import InlineKeyboardMarkup
 
 from app.utils.logging import get_logger
 
@@ -22,18 +23,27 @@ RATE_PER_SEC = 25
 class NotificationService:
     def __init__(self, bot: Bot) -> None:
         self._bot = bot
-        self._queue: asyncio.Queue[tuple[int, str]] = asyncio.Queue()
+        self._queue: asyncio.Queue[
+            tuple[int, str, InlineKeyboardMarkup | None]
+        ] = asyncio.Queue()
 
-    async def enqueue(self, chat_id: int, text: str) -> None:
-        await self._queue.put((chat_id, text))
+    async def enqueue(
+        self,
+        chat_id: int,
+        text: str,
+        reply_markup: InlineKeyboardMarkup | None = None,
+    ) -> None:
+        await self._queue.put((chat_id, text, reply_markup))
 
     async def run(self) -> None:
         """Drain the queue forever, throttled to ``RATE_PER_SEC``."""
         delay = 1.0 / RATE_PER_SEC
         while True:
-            chat_id, text = await self._queue.get()
+            chat_id, text, reply_markup = await self._queue.get()
             try:
-                await self._bot.send_message(chat_id, text, parse_mode="HTML")
+                await self._bot.send_message(
+                    chat_id, text, parse_mode="HTML", reply_markup=reply_markup
+                )
             except TelegramAPIError as exc:
                 log.warning("notification to %s failed: %s", chat_id, exc)
             finally:

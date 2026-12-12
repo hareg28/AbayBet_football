@@ -21,6 +21,7 @@ from app.services import markets as markets_service
 from app.services import monitoring
 from app.services import payment_verification
 from app.services import settlement
+from app.services import wallet_review
 from app.services.abaybet import (
     accumulator_bonus_pct,
     calculate_cashout_offer,
@@ -368,13 +369,19 @@ async def _park_deposit_for_review(
         ) from exc
 
     await monitoring.alert_admins(
-        "🟡 <b>Deposit awaiting review</b>\n"
-        f"Player: {user['id']} ({user.get('telegram_id')})\n"
-        f"Amount: {_money(amount)} {settings.currency_symbol}\n"
-        f"Method: {method.replace('_', ' ')}\n"
-        f"Reference: <code>{reference}</code>\n"
-        f"Reason: {reason}\n"
-        "Approve it under Admin → Wallet requests."
+        wallet_review.request_alert(
+            heading="🟡 <b>Deposit awaiting review</b>",
+            player=wallet_review.player_label(user),
+            request_type="DEPOSIT",
+            amount=amount,
+            method=method,
+            extra=[
+                f"Reference: <code>{reference}</code>",
+                f"Reason: {reason}",
+                "Tap a button below, or open Admin → Wallet requests.",
+            ],
+        ),
+        reply_markup=wallet_review.review_keyboard(row["id"]),
     )
     return {
         "id": row["id"],
@@ -522,18 +529,39 @@ async def _auto_verify_deposit(
             f"New balance: <b>{_money(new_balance)} {sym}</b>",
         )
 
-    if result.receiver_match is not True:
+    if result.receiver_match is True:
+        await monitoring.alert_admins(
+            wallet_review.request_alert(
+                heading="🟢 <b>Deposit auto-credited</b>",
+                player=wallet_review.player_label(user),
+                request_type="DEPOSIT",
+                amount=amount,
+                method=method,
+                extra=[
+                    f"Reference: <code>{reference}</code>",
+                    "Receipt matched the amount and our receiver account — "
+                    "credited automatically. No action needed.",
+                ],
+            )
+        )
+    else:
         # The amount matched exactly but the receipt could not confirm the money
         # reached our account, so give an operator the chance to eyeball it.
         await monitoring.alert_admins(
-            "🟠 <b>Deposit credited — receiver unconfirmed</b>\n"
-            f"Player: {user['id']} ({user.get('telegram_id')})\n"
-            f"Amount: {_money(amount)} {settings.currency_symbol}\n"
-            f"Method: {method.replace('_', ' ')}\n"
-            f"Reference: <code>{reference}</code>\n"
-            f"Receiver on receipt: {result.receiver_name or '—'} / "
-            f"{result.receiver_account or '—'}\n"
-            "The amount matched to the cent, so it was credited automatically."
+            wallet_review.request_alert(
+                heading="🟠 <b>Deposit credited — receiver unconfirmed</b>",
+                player=wallet_review.player_label(user),
+                request_type="DEPOSIT",
+                amount=amount,
+                method=method,
+                extra=[
+                    f"Reference: <code>{reference}</code>",
+                    f"Receiver on receipt: {result.receiver_name or '—'} / "
+                    f"{result.receiver_account or '—'}",
+                    "The amount matched to the cent, so it was credited "
+                    "automatically.",
+                ],
+            )
         )
 
     return {
@@ -611,12 +639,18 @@ async def request_withdrawal(
                 meta={"payment_method": method, "account_ref": payload.account_ref},
             )
     await monitoring.alert_admins(
-        "🟡 <b>Withdrawal request</b>\n"
-        f"Player: {user['id']} ({user.get('telegram_id')})\n"
-        f"Amount: {_money(amount)} {settings.currency_symbol}\n"
-        f"Method: {method.replace('_', ' ')}\n"
-        f"Pay to: <code>{payload.account_ref}</code>\n"
-        "Approve it under Admin → Wallet requests."
+        wallet_review.request_alert(
+            heading="🟡 <b>Withdrawal request</b>",
+            player=wallet_review.player_label(user),
+            request_type="WITHDRAWAL",
+            amount=amount,
+            method=method,
+            extra=[
+                f"Pay to: <code>{payload.account_ref}</code>",
+                "Tap a button below, or open Admin → Wallet requests.",
+            ],
+        ),
+        reply_markup=wallet_review.review_keyboard(row["id"]),
     )
     return {
         "id": row["id"],
@@ -644,7 +678,7 @@ async def list_wallet_requests(
             SELECT wr.id, wr.request_type, wr.amount, wr.status, wr.note,
                    wr.payment_method, wr.account_ref, wr.payment_ref,
                    wr.created_at, wr.reviewed_at,
-                   u.telegram_id, u.first_name, u.username
+                   u.telegram_id, u.first_name, u.username, u.phone_number
             FROM wallet_requests wr
             JOIN users u ON u.id = wr.user_id
             WHERE ($1::boolean = FALSE OR wr.status = 'PENDING')
@@ -671,6 +705,7 @@ async def list_wallet_requests(
                 "telegram_id": row["telegram_id"],
                 "first_name": row["first_name"],
                 "username": row["username"],
+                "phone_number": row["phone_number"],
             }
             for row in rows
         ]
@@ -684,126 +719,17 @@ async def review_wallet_request(
     user=Depends(require_admin),
 ) -> dict:
     _require_admin(user)
-    pool = get_pool()
-    async with pool.acquire() as conn:
-        async with conn.transaction():
-            request_row = await conn.fetchrow(
-                "SELECT * FROM wallet_requests WHERE id = $1 FOR UPDATE",
-                request_id,
-            )
-            if request_row is None:
-                raise HTTPException(status.HTTP_404_NOT_FOUND, "Wallet request not found")
-            if request_row["status"] != "PENDING":
-                raise HTTPException(status.HTTP_409_CONFLICT, "Request was already reviewed")
-
-            request_type = request_row["request_type"]
-            amount = request_row["amount"]
-            status_value = "APPROVED" if payload.approve else "REJECTED"
-            balance_after = None
-
-            if request_type == "DEPOSIT" and payload.approve:
-                # Credit the deposit exactly once.
-                balance_after = await users_repo.adjust_balance(
-                    conn, request_row["user_id"], amount
-                )
-                entry_id = await ledger_repo.add_entry(
-                    conn,
-                    user_id=request_row["user_id"],
-                    entry_type="DEPOSIT",
-                    amount=amount,
-                    balance_after=balance_after,
-                    idempotency_key=f"wallet-request:{request_id}:deposit",
-                    meta={
-                        "request_id": request_id,
-                        "reviewed_by": user.get("telegram_id"),
-                        "note": payload.note,
-                    },
-                )
-                if entry_id is None:
-                    raise HTTPException(
-                        status.HTTP_409_CONFLICT,
-                        "This request was already credited.",
-                    )
-            elif request_type == "WITHDRAWAL" and not payload.approve:
-                # The funds were debited when the request was raised, so a
-                # rejection must return them to the player.
-                balance_after = await users_repo.adjust_balance(
-                    conn, request_row["user_id"], amount
-                )
-                entry_id = await ledger_repo.add_entry(
-                    conn,
-                    user_id=request_row["user_id"],
-                    entry_type="ADMIN_ADJUST",
-                    amount=amount,
-                    balance_after=balance_after,
-                    idempotency_key=f"wallet-request:{request_id}:refund",
-                    meta={
-                        "request_id": request_id,
-                        "reason": "withdrawal rejected — funds returned",
-                        "reviewed_by": user.get("telegram_id"),
-                        "note": payload.note,
-                    },
-                )
-                if entry_id is None:
-                    raise HTTPException(
-                        status.HTTP_409_CONFLICT,
-                        "This request was already refunded.",
-                    )
-            # Approving a WITHDRAWAL is a balance no-op: the payout is made
-            # out-of-band. Rejecting a DEPOSIT likewise leaves the balance alone.
-
-            await conn.execute(
-                """
-                UPDATE wallet_requests
-                SET status = $2, reviewed_by = $3, reviewed_at = now(),
-                    note = COALESCE($4, note)
-                WHERE id = $1
-                """,
-                request_id,
-                status_value,
-                user.get("telegram_id"),
-                payload.note,
-            )
-            telegram_id = await conn.fetchval(
-                "SELECT telegram_id FROM users WHERE id = $1", request_row["user_id"]
-            )
-
-    # Notify the requesting player out-of-transaction (best effort).
-    notifier = get_notifier()
-    if notifier is not None and telegram_id is not None:
-        sym = settings.currency_symbol
-        if request_type == "WITHDRAWAL":
-            if payload.approve:
-                text = (
-                    f"✅ <b>Withdrawal approved</b>\n"
-                    f"{_money(amount)} {sym} is being paid to your "
-                    f"{request_row['payment_method'].replace('_', ' ')} account."
-                )
-            else:
-                text = (
-                    f"↩️ <b>Withdrawal declined</b>\n"
-                    f"{_money(amount)} {sym} has been returned to your wallet.\n"
-                    f"New balance: <b>{_money(balance_after)} {sym}</b>"
-                )
-        elif payload.approve:
-            text = (
-                f"✅ <b>Deposit approved</b>\n"
-                f"+{_money(amount)} {sym} credited.\n"
-                f"New balance: <b>{_money(balance_after)} {sym}</b>"
-            )
-        else:
-            text = (
-                f"❌ <b>Deposit request declined</b>\n"
-                f"Amount: {_money(amount)} {sym}"
-            )
-        await notifier.enqueue(telegram_id, text)
-
-    return {
-        "id": request_id,
-        "type": request_type,
-        "status": status_value,
-        "balance": _money(balance_after) if balance_after is not None else None,
-    }
+    # Shares one credit/refund path with the Telegram approve/reject buttons so
+    # an approval can never skip the balance update.
+    try:
+        return await wallet_review.review_wallet_request(
+            request_id,
+            approve=payload.approve,
+            note=payload.note,
+            reviewed_by=user.get("telegram_id"),
+        )
+    except wallet_review.WalletReviewError as exc:
+        raise HTTPException(exc.status_code, exc.message) from exc
 
 
 # --------------------------------------------------------------------------- #

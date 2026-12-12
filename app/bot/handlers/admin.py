@@ -8,16 +8,23 @@ from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
 
-from aiogram import Router
+from aiogram import F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandObject
-from aiogram.types import Message
+from aiogram.types import (
+    CallbackQuery,
+    InlineKeyboardMarkup,
+    Message,
+)
 
-from app.bot.filters import IsAdmin
+from app.bot.filters import IsAdmin, is_admin
+from app.config import settings
 from app.db.pool import get_pool
 from app.db.repositories import ledger as ledger_repo
 from app.db.repositories import matches as matches_repo
 from app.db.repositories import users as users_repo
 from app.services import markets as markets_service
+from app.services import wallet_review
 from app.services.provider_health import provider_health
 from app.services.notifications import get_notifier
 from app.utils.logging import get_logger
@@ -164,3 +171,54 @@ async def provider_status(message: Message) -> None:
         f"Odds returned: <b>{result['odds_quotes']}</b>\n"
         f"{result['message']}"
     )
+
+
+@router.callback_query(F.data.startswith(f"{wallet_review.CALLBACK_PREFIX}:"))
+async def review_wallet_callback(callback: CallbackQuery) -> None:
+    """Approve/reject a wallet request straight from the admin alert.
+
+    The credit/refund runs through the same service the admin console uses, so
+    the Telegram button and the web button can never diverge.
+    """
+    if callback.from_user is None or not await is_admin(callback.from_user.id):
+        await callback.answer("Admins only.", show_alert=True)
+        return
+
+    try:
+        _, raw_id, action = (callback.data or "").split(":", 2)
+        request_id = int(raw_id)
+    except ValueError:
+        await callback.answer("Malformed request.", show_alert=True)
+        return
+
+    approve = action == wallet_review.APPROVE
+    try:
+        result = await wallet_review.review_wallet_request(
+            request_id, approve=approve, reviewed_by=callback.from_user.id
+        )
+    except wallet_review.WalletReviewError as exc:
+        await callback.answer(exc.message, show_alert=True)
+        return
+
+    verdict = "✅ Approved" if approve else "❌ Rejected"
+    lines = [
+        f"{verdict} — {result['type'].title()} request #{request_id}",
+        f"Player: {result['player']}",
+        f"Amount: {result['amount']} {settings.currency_symbol}",
+    ]
+    if result.get("balance") is not None:
+        lines.append(f"New balance: {result['balance']} {settings.currency_symbol}")
+    lines.append(f"Reviewed by {callback.from_user.full_name}")
+
+    if callback.message is not None:
+        try:
+            await callback.message.edit_text(
+                "\n".join(lines),
+                # An empty keyboard removes the buttons now that the request is
+                # decided, so the same alert cannot be actioned twice.
+                reply_markup=InlineKeyboardMarkup(inline_keyboard=[]),
+            )
+        except TelegramBadRequest:
+            log.info("wallet request %s alert already updated", request_id)
+
+    await callback.answer(verdict)
