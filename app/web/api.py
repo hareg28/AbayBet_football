@@ -1181,6 +1181,10 @@ async def list_leagues() -> dict:
             SELECT COALESCE(league, 'Football') AS league, count(*) AS match_count
             FROM matches
             WHERE status = 'UPCOMING' AND kickoff_at > now()
+              AND EXISTS (
+                  SELECT 1 FROM markets AS mk
+                  WHERE mk.match_id = matches.id AND mk.is_open = true
+              )
             GROUP BY COALESCE(league, 'Football')
             ORDER BY league
             """
@@ -1198,7 +1202,14 @@ async def list_sports() -> dict:
     pool = get_pool()
     async with pool.acquire() as conn:
         soccer_count = await conn.fetchval(
-            "SELECT count(*) FROM matches WHERE status = 'UPCOMING' AND kickoff_at > now()"
+            """
+            SELECT count(*) FROM matches AS m
+            WHERE m.status = 'UPCOMING' AND m.kickoff_at > now()
+              AND EXISTS (
+                  SELECT 1 FROM markets AS mk
+                  WHERE mk.match_id = m.id AND mk.is_open = true
+              )
+            """
         )
     return {
         "items": [

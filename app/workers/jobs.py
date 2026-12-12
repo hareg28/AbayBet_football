@@ -23,11 +23,33 @@ log = get_logger(__name__)
 async def sync_fixtures(pool: asyncpg.Pool) -> int:
     """Every 6h: discover fixtures for the next 72h and publish their markets."""
     provider = get_provider()
-    fixtures = await provider.upcoming_fixtures(within_hours=72)
+    odds_provider = get_odds_provider()
+    try:
+        fixtures = await provider.upcoming_fixtures(within_hours=72)
+    except Exception as exc:  # noqa: BLE001 - try the configured alternate feed
+        log.warning("primary fixture feed failed: %s", exc)
+        fixtures = []
+    using_odds_fallback = False
+    if not fixtures and odds_provider is not provider:
+        # The configured fixture feed can be unavailable independently from
+        # the odds feed (for example, an expired/suspended API-Football plan).
+        # SportsGameOdds can provide both fixtures and prices for leagues the
+        # configured account covers, so keep the app bettable from that feed.
+        try:
+            fixtures = await odds_provider.upcoming_fixtures(within_hours=72)
+            using_odds_fallback = bool(fixtures)
+            if fixtures:
+                log.warning(
+                    "primary fixture feed returned no events; using %s for fixtures",
+                    type(odds_provider).__name__,
+                )
+        except Exception as exc:  # noqa: BLE001 - report fallback failure and keep startup alive
+            log.warning("alternate fixture feed failed: %s", exc)
     count = 0
+    fallback_matches: list[tuple[int, FixtureDTO]] = []
     async with pool.acquire() as conn:
         for fixture in fixtures:
-            await matches_repo.upsert_fixture(
+            match_id = await matches_repo.upsert_fixture(
                 conn,
                 external_fixture_id=fixture.external_fixture_id,
                 league=fixture.league,
@@ -36,6 +58,20 @@ async def sync_fixtures(pool: asyncpg.Pool) -> int:
                 kickoff_at=fixture.kickoff_at,
             )
             count += 1
+            if using_odds_fallback:
+                fallback_matches.append((match_id, fixture))
+    for match_id, fixture in fallback_matches:
+        try:
+            quotes = await odds_provider.odds_for(fixture)
+            if quotes:
+                await markets_service.sync_quotes(pool, match_id, quotes)
+        except Exception as exc:  # noqa: BLE001 - keep other fixtures syncing
+            log.warning(
+                "fallback odds failed for %s vs %s: %s",
+                fixture.home_team,
+                fixture.away_team,
+                exc,
+            )
     # Seed/refresh odds so newly discovered fixtures are immediately bettable.
     await sync_odds(pool)
     log.info("fixture sync: %d fixtures", count)

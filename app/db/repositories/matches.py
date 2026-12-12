@@ -52,37 +52,41 @@ async def list_upcoming(
 ) -> list[asyncpg.Record]:
     return await conn.fetch(
         """
-        SELECT * FROM matches
-        WHERE status = 'UPCOMING' AND kickoff_at > now()
+        SELECT * FROM matches AS m
+        WHERE m.status = 'UPCOMING' AND m.kickoff_at > now()
+          AND EXISTS (
+              SELECT 1 FROM markets AS mk
+              WHERE mk.match_id = m.id AND mk.is_open = true
+          )
         ORDER BY
             CASE
-                WHEN $3 AND lower(coalesce(league, '')) LIKE '%ethiopia%' THEN 0
-                WHEN $3 AND lower(coalesce(league, '')) LIKE '%england%' THEN 1
-                WHEN $3 AND lower(coalesce(league, '')) LIKE '%spain%' THEN 2
-                WHEN $3 AND lower(coalesce(league, '')) LIKE '%italy%' THEN 3
-                WHEN $3 AND lower(coalesce(league, '')) LIKE '%germany%' THEN 4
-                WHEN $3 AND lower(coalesce(league, '')) LIKE '%france%' THEN 5
-                WHEN $3 AND lower(coalesce(league, '')) LIKE '%portugal%' THEN 6
-                WHEN $3 AND lower(coalesce(league, '')) LIKE '%netherlands%' THEN 7
-                WHEN $3 AND lower(coalesce(league, '')) LIKE '%brazil%' THEN 8
-                WHEN $3 AND lower(coalesce(league, '')) LIKE '%argentina%' THEN 9
-                WHEN $3 AND lower(coalesce(league, '')) LIKE '%belgium%' THEN 10
-                WHEN $3 AND lower(coalesce(league, '')) LIKE '%turkey%' THEN 11
-                WHEN $3 AND lower(coalesce(league, '')) LIKE '%saudi arabia%' THEN 12
+                WHEN $3 AND lower(coalesce(m.league, '')) LIKE '%ethiopia%' THEN 0
+                WHEN $3 AND lower(coalesce(m.league, '')) LIKE '%england%' THEN 1
+                WHEN $3 AND lower(coalesce(m.league, '')) LIKE '%spain%' THEN 2
+                WHEN $3 AND lower(coalesce(m.league, '')) LIKE '%italy%' THEN 3
+                WHEN $3 AND lower(coalesce(m.league, '')) LIKE '%germany%' THEN 4
+                WHEN $3 AND lower(coalesce(m.league, '')) LIKE '%france%' THEN 5
+                WHEN $3 AND lower(coalesce(m.league, '')) LIKE '%portugal%' THEN 6
+                WHEN $3 AND lower(coalesce(m.league, '')) LIKE '%netherlands%' THEN 7
+                WHEN $3 AND lower(coalesce(m.league, '')) LIKE '%brazil%' THEN 8
+                WHEN $3 AND lower(coalesce(m.league, '')) LIKE '%argentina%' THEN 9
+                WHEN $3 AND lower(coalesce(m.league, '')) LIKE '%belgium%' THEN 10
+                WHEN $3 AND lower(coalesce(m.league, '')) LIKE '%turkey%' THEN 11
+                WHEN $3 AND lower(coalesce(m.league, '')) LIKE '%saudi arabia%' THEN 12
                 WHEN $3 AND (
-                    lower(coalesce(league, '')) LIKE '%united states%'
-                    OR lower(coalesce(league, '')) LIKE '%usa%'
+                    lower(coalesce(m.league, '')) LIKE '%united states%'
+                    OR lower(coalesce(m.league, '')) LIKE '%usa%'
                 ) THEN 13
-                WHEN $3 AND lower(coalesce(league, '')) LIKE '%mexico%' THEN 14
-                WHEN $3 AND lower(coalesce(league, '')) LIKE '%japan%' THEN 15
+                WHEN $3 AND lower(coalesce(m.league, '')) LIKE '%mexico%' THEN 14
+                WHEN $3 AND lower(coalesce(m.league, '')) LIKE '%japan%' THEN 15
                 WHEN $3 AND (
-                    lower(coalesce(league, '')) LIKE '%uefa%'
-                    OR lower(coalesce(league, '')) LIKE '%europe%'
+                    lower(coalesce(m.league, '')) LIKE '%uefa%'
+                    OR lower(coalesce(m.league, '')) LIKE '%europe%'
                 ) THEN 16
-                WHEN $3 AND lower(coalesce(league, '')) LIKE '%caf%' THEN 17
+                WHEN $3 AND lower(coalesce(m.league, '')) LIKE '%caf%' THEN 17
                 ELSE 99
             END ASC,
-            kickoff_at ASC
+            m.kickoff_at ASC
         LIMIT $1 OFFSET $2
         """,
         limit,
@@ -93,7 +97,14 @@ async def list_upcoming(
 
 async def count_upcoming(conn: asyncpg.Connection) -> int:
     return await conn.fetchval(
-        "SELECT count(*) FROM matches WHERE status = 'UPCOMING' AND kickoff_at > now()"
+        """
+        SELECT count(*) FROM matches AS m
+        WHERE m.status = 'UPCOMING' AND m.kickoff_at > now()
+          AND EXISTS (
+              SELECT 1 FROM markets AS mk
+              WHERE mk.match_id = m.id AND mk.is_open = true
+          )
+        """
     )
 
 

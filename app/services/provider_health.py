@@ -34,6 +34,13 @@ async def provider_health() -> dict[str, str | int | None]:
     odds_provider = get_odds_provider()
     try:
         fixtures = await provider.upcoming_fixtures(within_hours=168)
+        fixture_source = provider_name
+        if not fixtures and odds_provider is not provider:
+            # Report the working alternate feed rather than saying odds were
+            # unchecked when the primary fixture account is down.
+            fixtures = await odds_provider.upcoming_fixtures(within_hours=168)
+            if fixtures:
+                fixture_source = "sportsgameodds"
         if not fixtures:
             return {
                 "provider": provider_name,
@@ -61,12 +68,19 @@ async def provider_health() -> dict[str, str | int | None]:
                 return {
                     "provider": provider_name,
                     "odds_source": source,
-                    "status": "ok" if is_live else "mock",
+                    "fixture_source": fixture_source,
+                    "status": (
+                        "fallback_ok"
+                        if fixture_source != provider_name
+                        else "ok" if is_live else "mock"
+                    ),
                     "fixtures": len(fixtures),
                     "odds_quotes": checked_quotes,
                     "fixtures_checked_for_odds": checked_fixtures,
                     "message": (
-                        "Live fixture and odds requests succeeded."
+                        "Primary fixture feed returned no events; the alternate fixture and odds feed is working."
+                        if fixture_source != provider_name
+                        else "Live fixture and odds requests succeeded."
                         if is_live
                         else "Mock fixtures and odds are active; live API is not being used."
                     ),
