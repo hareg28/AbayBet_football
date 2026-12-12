@@ -1737,8 +1737,7 @@ async function openProfileDrawer() {
 async function chooseLeague(league) {
   expandedLeagues.add(league);
   state.country = "all";
-  const countrySelect = $("country-filter");
-  if (countrySelect) countrySelect.value = "all";
+  setFilterValue("country-filter", "all");
   navigate("sports", { league, leaguePage: true, date: "all", topMatches: false });
   const leagueMatches = filteredMatches();
   await Promise.all(leagueMatches.map(loadMatchMarkets));
@@ -1769,7 +1768,7 @@ async function chooseCountry(country) {
   state.country = country;
   const countrySelect = $("country-filter");
   if (countrySelect && [...countrySelect.options].some((o) => o.value === country)) {
-    countrySelect.value = country;
+    setFilterValue("country-filter", country);
   }
   navigate("sports", { league: "all", country, leaguePage: false, date: "all", topMatches: false });
 }
@@ -2246,6 +2245,81 @@ document.querySelectorAll(".market-mode").forEach((button) =>
     renderMatchList();
   })
 );
+/* ---------------- Filter dropdowns ----------------
+   Android/iOS webviews draw the native <select> popup at the system text size
+   and ignore the CSS set on <option>, which blew the league and country labels
+   up. These two dropdowns keep their <select> as the value holder but list the
+   options in the in-page picker sheet instead. */
+const pickerSyncs = {};
+
+function initFilterPicker(id) {
+  const select = $(id);
+  const wrap = select && select.closest(".select-wrap");
+  if (!wrap) return;
+  const value = document.createElement("span");
+  value.className = "picker-value";
+  wrap.insertBefore(value, wrap.querySelector(".select-chevron"));
+  wrap.classList.add("picker");
+  const sync = () => {
+    const option = select.options[select.selectedIndex];
+    value.textContent = option ? option.textContent.trim() : "";
+  };
+  pickerSyncs[id] = sync;
+  select.addEventListener("change", sync);
+  new MutationObserver(sync).observe(select, { childList: true, subtree: true });
+  sync();
+  wrap.addEventListener("click", (event) => {
+    event.preventDefault();
+    openFilterPicker(select);
+  });
+}
+
+/* ``select.value = x`` fires no change event, so the picker label needs a nudge. */
+function setFilterValue(id, value) {
+  const select = $(id);
+  if (!select) return;
+  select.value = value;
+  pickerSyncs[id]?.();
+}
+
+function openFilterPicker(select) {
+  const sheet = $("picker-sheet");
+  const list = $("picker-list");
+  if (!sheet || !list) return;
+  $("picker-title").textContent = select.getAttribute("aria-label") || "Choose";
+  list.innerHTML = [...select.options]
+    .map(
+      (option, index) =>
+        `<button type="button" class="picker-option${index === select.selectedIndex ? " active" : ""}" data-index="${index}">${esc(option.textContent.trim())}</button>`
+    )
+    .join("");
+  [...list.children].forEach((button) =>
+    button.addEventListener("click", () => {
+      select.selectedIndex = Number(button.dataset.index);
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      closeFilterPicker();
+    })
+  );
+  sheet.classList.remove("hidden");
+  // Centre the current pick in the list (scrollIntoView would scroll the page too).
+  const active = list.querySelector(".picker-option.active");
+  if (active) list.scrollTop = active.offsetTop - list.offsetTop - list.clientHeight / 2 + active.offsetHeight / 2;
+}
+
+function closeFilterPicker() {
+  $("picker-sheet")?.classList.add("hidden");
+}
+
+initFilterPicker("sport-filter");
+initFilterPicker("country-filter");
+$("picker-close")?.addEventListener("click", closeFilterPicker);
+$("picker-sheet")?.addEventListener("click", (event) => {
+  if (event.target === $("picker-sheet")) closeFilterPicker();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeFilterPicker();
+});
+
 $("country-filter").addEventListener("change", (event) => {
   state.country = event.target.value;
   renderMatchList();
@@ -2254,8 +2328,7 @@ $("sport-filter").addEventListener("change", async (event) => {
   const value = event.target.value;
   if (value === "all") {
     state.country = "all";
-    const countrySelect = $("country-filter");
-    if (countrySelect) countrySelect.value = "all";
+    setFilterValue("country-filter", "all");
     navigate("sports", { league: "all", leaguePage: false, topMatches: false });
     populateSportFilter();
     return;

@@ -420,6 +420,29 @@ body { padding-bottom: 148px; }
 }
 .select-wrap option { background: var(--card); color: var(--text); font-size: 12px; }
 .select-chevron { pointer-events: none; color: var(--muted); }
+
+/* The Telegram webview draws the native <select> popup at the system text size
+   and ignores <option> styling, which blew the league/country labels up. These
+   two dropdowns list their options in an in-page sheet (.picker-sheet) instead;
+   the <select> stays in the DOM as the value holder. */
+.select-wrap.picker { cursor: pointer; }
+.select-wrap.picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+.picker-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .filter-row { align-items: center; justify-content: space-between; }
 .date-filters, .market-toggle { display: flex; align-items: center; gap: 3px; }
 .filter-chip, .market-mode {
@@ -2537,3 +2560,45 @@ body { font-size: 12px; padding-bottom: 100px; }
 .admin-search { gap: 6px; margin: 9px 0; }
 .admin-search input { padding: 8px; font-size: 11px; }
 .admin-actions .btn { padding: 8px; font-size: 11px; }
+
+/* In-page list for the league/country filter dropdowns (see .select-wrap.picker). */
+.picker-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  background: var(--overlay);
+}
+.picker-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 68vh;
+  border-radius: 18px 18px 0 0;
+  background: var(--card);
+  color: var(--text);
+}
+.picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.picker-head h3 { margin: 0; font-size: 13px; }
+.picker-list { overflow-y: auto; padding: 2px 0 10px; -webkit-overflow-scrolling: touch; }
+.picker-option {
+  display: block;
+  width: 100%;
+  padding: 10px 13px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+}
+.picker-option.active { color: var(--teal); font-weight: 700; }
+.picker-option.active::after { content: "✓"; float: right; }
