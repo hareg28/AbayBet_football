@@ -1133,19 +1133,35 @@ async function renderMatchDetails() {
   const groupsContainer = page.querySelector(".detail-market-groups");
   const marketGroups = Object.entries(data.markets || {});
 
-  // Every chip is one of the market groups this match actually returned, with
-  // how many selections it holds, so no market is hidden behind an "Other"
-  // bucket. The biggest groups come first.
-  const categories = [
-    { value: "All", label: "All", count: null },
-    ...marketGroups
-      .map(([type, items]) => ({
-        value: type,
-        label: marketGroupLabel(type),
-        count: items.length,
-      }))
-      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)),
+  // Fixed chip row: the headline buckets first, then the per-stat markets.
+  // Each chip counts the selections it would show, so a category lights up as
+  // soon as the odds feed starts carrying those markets.
+  const MARKET_CATEGORIES = [
+    { value: "All", label: "All", pattern: null },
+    { value: "Popular", label: "Popular", pattern: /1X2|BTTS|DOUBLE_CHANCE/ },
+    { value: "Result", label: "Result", pattern: /1X2|RESULT|DOUBLE_CHANCE/ },
+    { value: "Goals", label: "Goals", pattern: /OVER_UNDER|GOAL|BTTS|CORRECT_SCORE|ODD_EVEN/ },
+    { value: "Halves", label: "Halves", pattern: /HALF|HT/ },
+    { value: "Combos", label: "Combos", pattern: /COMBO|MULTI/ },
+    { value: "Corners", label: "Corners", pattern: /CORNER/ },
+    { value: "Bookings", label: "Bookings", pattern: /BOOKING|CARD/ },
+    { value: "Shots", label: "Shots", pattern: /SHOT/ },
+    { value: "Players", label: "Players", pattern: /PLAYER|SCORER/ },
   ];
+  const patternFor = (value) =>
+    (MARKET_CATEGORIES.find((category) => category.value === value) || {}).pattern;
+  const countIn = (value) => {
+    const pattern = patternFor(value);
+    const types = pattern
+      ? marketGroups.filter(([type]) => pattern.test(type))
+      : marketGroups;
+    return types.reduce((total, [, items]) => total + items.length, 0);
+  };
+  const categories = MARKET_CATEGORIES.map(({ value, label }) => ({
+    value,
+    label,
+    count: countIn(value),
+  }));
   let activeCategory = "All";
 
   const drawGroups = () => {
@@ -1154,9 +1170,7 @@ async function renderMatchDetails() {
       const button = document.createElement("button");
       button.type = "button";
       button.className = `detail-category${activeCategory === value ? " active" : ""}`;
-      button.innerHTML = count == null
-        ? esc(label)
-        : `${esc(label)}<span class="detail-category-count">${count}</span>`;
+      button.innerHTML = `${esc(label)}<span class="detail-category-count">${count}</span>`;
       button.addEventListener("click", () => {
         activeCategory = value;
         drawGroups();
@@ -1165,16 +1179,21 @@ async function renderMatchDetails() {
     });
 
     const term = searchInput.value.trim().toLowerCase();
+    const pattern = patternFor(activeCategory);
     groupsContainer.replaceChildren();
     const visibleGroups = marketGroups.filter(([type, items]) => {
-      if (activeCategory !== "All" && activeCategory !== type) return false;
+      if (pattern && !pattern.test(type)) return false;
       const content = `${type} ${items.map((item) =>
         `${marketLabel(item.selection_key)} ${item.line_value || ""}`
       ).join(" ")}`.toLowerCase();
       return !term || content.includes(term);
     });
     if (!visibleGroups.length) {
-      groupsContainer.innerHTML = '<div class="empty-state">No markets match your search.</div>';
+      // Don't blame the search box when the category itself is empty.
+      const message = term
+        ? "No markets match your search."
+        : "No markets in this category yet.";
+      groupsContainer.innerHTML = `<div class="empty-state">${message}</div>`;
       return;
     }
     visibleGroups.forEach(([type, items]) => {
