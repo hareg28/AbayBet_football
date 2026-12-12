@@ -1364,6 +1364,9 @@ main { max-width: 860px; margin: 0 auto; }
   cursor: pointer;
 }
 .detail-category.active { background: #16B978; }
+/* How many selections the chip's market group holds. */
+.detail-category-count { margin-left: 7px; font-weight: 600; opacity: .6; }
+.detail-category.active .detail-category-count { opacity: .85; }
 .detail-market-group { border-bottom: 1px solid rgba(244, 247, 251, .14); }
 .detail-market-heading {
   display: flex;

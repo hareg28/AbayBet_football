@@ -805,6 +805,25 @@ function marketLabel(key) {
   return String(key).replaceAll("_", " ");
 }
 
+/* Market group names shown on the match page. Anything not listed falls back
+   to a title-cased type ("CORRECT_SCORE" -> "Correct Score"). */
+const MARKET_GROUP_LABELS = {
+  "1X2": "1X2",
+  BTTS: "BTTS",
+  OVER_UNDER: "Over/Under",
+  DOUBLE_CHANCE: "Double Chance",
+  CORRECT_SCORE: "Correct Score",
+  HANDICAP: "Handicap",
+  ODD_EVEN: "Odd/Even",
+};
+
+function marketGroupLabel(type) {
+  return MARKET_GROUP_LABELS[type] || String(type)
+    .replaceAll("_", " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
 function selectedMarkets(match) {
   const data = marketCache.get(String(match.id));
   if (!data) return [];
@@ -1109,27 +1128,37 @@ async function renderMatchDetails() {
   view.replaceChildren(page);
   page.querySelector(".match-detail-back").addEventListener("click", goBack);
 
-  const categories = ["All", "Popular", "Result", "Goals", "Other"];
-  let activeCategory = "All";
   const searchInput = page.querySelector(".detail-market-search input");
   const categoryBar = page.querySelector(".detail-market-categories");
   const groupsContainer = page.querySelector(".detail-market-groups");
   const marketGroups = Object.entries(data.markets || {});
 
-  const categoryForType = (type) => {
-    if (/1X2|RESULT|DOUBLE_CHANCE/.test(type)) return "Result";
-    if (/OVER_UNDER|GOAL|BTTS/.test(type)) return "Goals";
-    return "Other";
-  };
+  // Every chip is one of the market groups this match actually returned, with
+  // how many selections it holds, so no market is hidden behind an "Other"
+  // bucket. The biggest groups come first.
+  const categories = [
+    { value: "All", label: "All", count: null },
+    ...marketGroups
+      .map(([type, items]) => ({
+        value: type,
+        label: marketGroupLabel(type),
+        count: items.length,
+      }))
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)),
+  ];
+  let activeCategory = "All";
+
   const drawGroups = () => {
     categoryBar.replaceChildren();
-    categories.forEach((category) => {
+    categories.forEach(({ value, label, count }) => {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = `detail-category${activeCategory === category ? " active" : ""}`;
-      button.textContent = category;
+      button.className = `detail-category${activeCategory === value ? " active" : ""}`;
+      button.innerHTML = count == null
+        ? esc(label)
+        : `${esc(label)}<span class="detail-category-count">${count}</span>`;
       button.addEventListener("click", () => {
-        activeCategory = category;
+        activeCategory = value;
         drawGroups();
       });
       categoryBar.appendChild(button);
@@ -1138,10 +1167,7 @@ async function renderMatchDetails() {
     const term = searchInput.value.trim().toLowerCase();
     groupsContainer.replaceChildren();
     const visibleGroups = marketGroups.filter(([type, items]) => {
-      const category = categoryForType(type);
-      const popular = /1X2|RESULT|DOUBLE_CHANCE|BTTS/.test(type);
-      if (activeCategory === "Popular" && !popular) return false;
-      if (!["All", "Popular"].includes(activeCategory) && activeCategory !== category) return false;
+      if (activeCategory !== "All" && activeCategory !== type) return false;
       const content = `${type} ${items.map((item) =>
         `${marketLabel(item.selection_key)} ${item.line_value || ""}`
       ).join(" ")}`.toLowerCase();
@@ -1157,7 +1183,7 @@ async function renderMatchDetails() {
       const heading = document.createElement("button");
       heading.type = "button";
       heading.className = "detail-market-heading";
-      heading.innerHTML = `<span>☆</span><strong>${esc(type.replaceAll("_", " "))}</strong><span>⌃</span>`;
+      heading.innerHTML = `<span>☆</span><strong>${esc(marketGroupLabel(type))}</strong><span>⌃</span>`;
       const grid = document.createElement("div");
       grid.className = "detail-market-grid";
       items.forEach((market) => {
